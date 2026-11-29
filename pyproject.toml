@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audio-spectrogram"
+version = "0.0.1"
+authors = [
+  { name = "Ryuto Yoshida" },
+]
+description = "Time-frequency representations of audio: STFT, mel spectrogram, MFCC and Griffin-Lim."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Science/Research",
+    "Topic :: Multimedia :: Sound/Audio :: Analysis",
+    "Typing :: Typed",
+]
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.15",
+]
+
+[project.urls]
+Homepage = "https://github.com/ry-yoshida-dev/AudioSpectrogram"
+"Bug Tracker" = "https://github.com/ry-yoshida-dev/AudioSpectrogram/issues"
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.40",
+    "librosa>=0.11",
+    "mypy>=2.4",
+    "pytest>=9.2",
+    "ruff>=0.17",
+    "scipy-stubs>=1.16",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+audio_spectrogram = ["py.typed"]
+
+[tool.mypy]
+files = ["src", "tests"]
+strict = true
+python_version = "3.12"
+
+[tool.basedpyright]
+pythonVersion = "3.12"
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+reportMissingTypeStubs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["error"]
+
+[tool.uv]
+exclude-newer = "7 days"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "D", "ANN", "ISC001", "ISC002", "PGH003"]
+# Only public classes, methods, and functions need docstrings, and multi-line ones are the local style.
+ignore = ["D100", "D104", "D105", "D107", "D200", "D203", "D212", "D213"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D100", "D101", "D102", "D103", "D104"]

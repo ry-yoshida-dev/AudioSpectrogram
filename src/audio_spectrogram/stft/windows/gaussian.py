@@ -1,0 +1,59 @@
+import math
+from dataclasses import dataclass
+
+import numpy as np
+from scipy.signal.windows import gaussian
+
+from ...array_types import FloatArray
+from ...errors import InvalidParameterError
+from ..window import Window
+
+
+@dataclass(frozen=True)
+class GaussianWindow(Window):
+    """
+    Gaussian window.
+
+    Attributes
+    ----------
+    standard_deviation : float
+        Standard deviation of the Gaussian in samples.
+    is_periodic : bool
+        ``True`` for the periodic (DFT-even) window, ``False`` for the
+        symmetric one.
+    """
+
+    standard_deviation: float
+    is_periodic: bool = True
+
+    def __post_init__(self) -> None:
+        """
+        Validate the parameters.
+
+        Raises
+        ------
+        InvalidParameterError
+            If `standard_deviation` is not positive and finite.
+        """
+        if not (math.isfinite(self.standard_deviation) and self.standard_deviation > 0):
+            raise InvalidParameterError(
+                f"standard_deviation must be positive and finite, got {self.standard_deviation}"
+            )
+
+    def samples(self, length: int) -> FloatArray:
+        """
+        Return the window sampled at ``length`` points.
+
+        Parameters
+        ----------
+        length : int
+            Number of samples.
+
+        Returns
+        -------
+        FloatArray
+            Window values, ``length`` samples long.
+        """
+        return np.asarray(
+            gaussian(length, self.standard_deviation, sym=not self.is_periodic), dtype=np.float64
+        )

@@ -1,0 +1,146 @@
+import numpy as np
+from scipy.fft import dct
+
+from ..array_types import AudioArray, FloatArray
+from ..errors import InvalidParameterError, InvalidSpectrogramError
+from ..mel import MelSpectrogramTransform
+from ..representations import Cepstrogram, SpectralQuantity, Spectrogram
+from .parameters import MFCCParameters
+
+
+class MFCCTransform:
+    """
+    Mel-frequency cepstral coefficients of audio.
+
+    The coefficients are the DCT-II (orthonormal by default) of the log-mel spectrogram
+    along its band axis, truncated to `MFCCParameters.coefficient_count` and
+    optionally liftered.
+
+    Parameters
+    ----------
+    mel_transform : MelSpectrogramTransform
+        Transform that produces the mel power spectrogram; its quantity must
+        be ``POWER``.
+    parameters : MFCCParameters
+        Coefficient count, liftering and decibel conversion.
+
+    Raises
+    ------
+    InvalidParameterError
+        If the mel transform's quantity is not power, or `coefficient_count`
+        exceeds the mel band count.
+    """
+
+    def __init__(self, mel_transform: MelSpectrogramTransform, parameters: MFCCParameters) -> None:
+        if mel_transform.quantity is not SpectralQuantity.POWER:
+            raise InvalidParameterError(
+                "MFCCs need a mel transform of POWER, " + f"got {mel_transform.quantity.name}"
+            )
+        band_count: int = mel_transform.filterbank.band_count
+        if parameters.coefficient_count > band_count:
+            raise InvalidParameterError(
+                f"coefficient_count ({parameters.coefficient_count}) must not exceed "
+                + f"the mel band count ({band_count})"
+            )
+        self._mel_transform: MelSpectrogramTransform = mel_transform
+        self._parameters: MFCCParameters = parameters
+
+    @property
+    def parameters(self) -> MFCCParameters:
+        """
+        Return the MFCC settings.
+
+        Returns
+        -------
+        MFCCParameters
+            The settings given at construction.
+        """
+        return self._parameters
+
+    @property
+    def lifter_weights(self) -> FloatArray:
+        """
+        Return the factor each coefficient is multiplied by.
+
+        Returns
+        -------
+        FloatArray
+            `coefficient_count` weights; all ones without liftering.
+        """
+        coefficient_indices: FloatArray = np.arange(
+            self._parameters.coefficient_count, dtype=np.float64
+        )
+        lifter: int | None = self._parameters.lifter
+        if lifter is None:
+            return np.ones_like(coefficient_indices)
+        weights: FloatArray = 1.0 + (lifter / 2.0) * np.sin(
+            np.pi * (coefficient_indices + 1.0) / lifter
+        )
+        return weights
+
+    def compute(self, audio: AudioArray) -> Cepstrogram:
+        """
+        Compute the MFCCs of audio.
+
+        Parameters
+        ----------
+        audio : AudioArray
+            Floating-point samples shaped ``(samples,)`` or ``(channels, samples)``.
+
+        Returns
+        -------
+        Cepstrogram
+            Coefficients shaped ``(..., coefficients, frames)``.
+
+        Raises
+        ------
+        InvalidAudioError
+            If the audio is not a finite floating-point array of a valid shape
+            and length.
+        """
+        log_mel: Spectrogram = self._mel_transform.compute_log(
+            audio, self._parameters.decibel_scale
+        )
+        return self.from_log_mel(log_mel)
+
+    def from_log_mel(self, log_mel: Spectrogram) -> Cepstrogram:
+        """
+        Compute MFCCs from a log-mel spectrogram.
+
+        Parameters
+        ----------
+        log_mel : Spectrogram
+            Mel band levels in dB, shaped ``(..., bands, frames)``.
+
+        Returns
+        -------
+        Cepstrogram
+            Coefficients shaped ``(..., coefficients, frames)``.
+
+        Raises
+        ------
+        InvalidSpectrogramError
+            If the spectrogram is not in decibels or has fewer bands than
+            `coefficient_count`.
+        """
+        if log_mel.quantity is not SpectralQuantity.DECIBEL:
+            raise InvalidSpectrogramError(
+                f"MFCCs need a log-mel spectrogram in decibels, got {log_mel.quantity.name}"
+            )
+        coefficient_count: int = self._parameters.coefficient_count
+        if log_mel.values.shape[-2] < coefficient_count:
+            raise InvalidSpectrogramError(
+                f"{coefficient_count} coefficients need at least as many mel bands, "
+                + f"got {log_mel.values.shape[-2]}"
+            )
+        coefficients: FloatArray = np.asarray(
+            dct(
+                log_mel.values,
+                type=2,
+                axis=-2,
+                norm="ortho" if self._parameters.is_orthonormal else "backward",
+            ),
+            dtype=np.float64,
+        )[..., :coefficient_count, :]
+        liftered: FloatArray = coefficients * self.lifter_weights[:, np.newaxis]
+        return Cepstrogram(liftered, log_mel.times)

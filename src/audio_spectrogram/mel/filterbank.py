@@ -1,0 +1,260 @@
+import math
+from dataclasses import dataclass
+from typing import Self
+
+import numpy as np
+from numpy.typing import NDArray
+
+from ..array_types import FloatArray
+from ..errors import InvalidParameterError, InvalidSpectrogramError
+from ..representations import SpectralQuantity, Spectrogram
+from ..representations.axes import is_same_axis
+from .filterbank_parameters import MelFilterbankParameters
+from .normalization import MelNormalization
+
+
+@dataclass(frozen=True, eq=False)
+class MelFilterbank:
+    """
+    Bank of triangular filters that maps linear-frequency bins to mel bands.
+
+    Build one with `build`. Band ``i`` rises from edge ``i`` to its center
+    (edge ``i + 1``) and falls to edge ``i + 2``, the edges being evenly spaced
+    on the mel scale.
+
+    Attributes
+    ----------
+    weights : FloatArray
+        Filter weights shaped ``(bands, input frequencies)``.
+    input_frequencies : FloatArray
+        Frequencies in Hz of the bins the filterbank applies to.
+    center_frequencies : FloatArray
+        Center frequency of each band in Hz; the frequency axis of the output.
+    """
+
+    weights: FloatArray
+    input_frequencies: FloatArray
+    center_frequencies: FloatArray
+
+    def __post_init__(self) -> None:
+        """
+        Validate the weights and the frequencies.
+
+        Raises
+        ------
+        InvalidParameterError
+            If the input frequencies are invalid, the center frequencies are not
+            1-D, finite and strictly increasing float64, or the weights are not
+            finite, non-negative float64 shaped (bands, input frequencies).
+        """
+        self._validate_input_frequencies(self.input_frequencies)
+        if (
+            self.center_frequencies.dtype != np.float64
+            or self.center_frequencies.ndim != 1
+            or self.center_frequencies.size < 1
+            or not np.isfinite(self.center_frequencies).all()
+            or np.any(np.diff(self.center_frequencies) <= 0)
+        ):
+            raise InvalidParameterError(
+                "center_frequencies must be 1-D float64 with at least one finite, "
+                + "strictly increasing value"
+            )
+        if self.weights.dtype != np.float64:
+            raise InvalidParameterError(
+                f"weights must have dtype float64, got {self.weights.dtype}"
+            )
+        if self.weights.shape != (self.center_frequencies.size, self.input_frequencies.size):
+            raise InvalidParameterError(
+                "weights must be shaped (bands, input frequencies) = "
+                + f"({self.center_frequencies.size}, {self.input_frequencies.size}), "
+                + f"got {self.weights.shape}"
+            )
+        if not np.isfinite(self.weights).all() or np.any(self.weights < 0):
+            raise InvalidParameterError("weights must be finite and non-negative")
+
+    @classmethod
+    def build(cls, parameters: MelFilterbankParameters, sample_rate: float, fft_size: int) -> Self:
+        """
+        Build the filterbank for the bins of an FFT.
+
+        Parameters
+        ----------
+        parameters : MelFilterbankParameters
+            Band count, frequency range, scale and normalization; an unset
+            maximum frequency means the Nyquist frequency.
+        sample_rate : float
+            Sample rate of the audio in Hz.
+        fft_size : int
+            FFT length; the filterbank applies to its ``fft_size // 2 + 1`` bins.
+
+        Returns
+        -------
+        Self
+            The filterbank.
+
+        Raises
+        ------
+        InvalidParameterError
+            If `sample_rate` is not positive and finite, `fft_size` is less than
+            2, the frequency range exceeds the Nyquist frequency, or a band
+            contains no FFT bin while empty bands are not allowed.
+        """
+        if not (math.isfinite(sample_rate) and sample_rate > 0):
+            raise InvalidParameterError(
+                f"sample_rate must be positive and finite, got {sample_rate}"
+            )
+        if fft_size < 2:
+            raise InvalidParameterError(f"fft_size must be at least 2, got {fft_size}")
+        nyquist: float = sample_rate / 2
+        maximum_frequency: float = (
+            nyquist if parameters.maximum_frequency is None else parameters.maximum_frequency
+        )
+        if maximum_frequency > nyquist or parameters.minimum_frequency >= nyquist:
+            raise InvalidParameterError(
+                f"the frequency range {parameters.minimum_frequency}-{maximum_frequency} Hz "
+                + f"exceeds the Nyquist frequency {nyquist} Hz"
+            )
+        input_frequencies: FloatArray = np.fft.rfftfreq(fft_size, d=1.0 / sample_rate)
+        return cls._triangular(parameters, input_frequencies, maximum_frequency)
+
+    @classmethod
+    def from_frequencies(
+        cls, parameters: MelFilterbankParameters, input_frequencies: FloatArray
+    ) -> Self:
+        """
+        Build the filterbank for an arbitrary frequency axis.
+
+        Use this for spectrograms whose bins are not those of a plain FFT,
+        such as a frequency axis taken from another `Spectrogram`.
+
+        Parameters
+        ----------
+        parameters : MelFilterbankParameters
+            Band count, frequency range, scale and normalization; an unset
+            maximum frequency means the highest input frequency.
+        input_frequencies : FloatArray
+            1-D, finite, non-negative and strictly increasing frequencies in Hz
+            of the bins the filterbank applies to.
+
+        Returns
+        -------
+        Self
+            The filterbank.
+
+        Raises
+        ------
+        InvalidParameterError
+            If the frequencies are invalid, the minimum frequency is not below
+            the maximum, or a band contains no input frequency while empty
+            bands are not allowed.
+        """
+        cls._validate_input_frequencies(input_frequencies)
+        maximum_frequency: float = (
+            float(input_frequencies[-1])
+            if parameters.maximum_frequency is None
+            else parameters.maximum_frequency
+        )
+        if maximum_frequency <= parameters.minimum_frequency:
+            raise InvalidParameterError(
+                f"the maximum frequency {maximum_frequency} Hz must be above the minimum "
+                + f"frequency {parameters.minimum_frequency} Hz"
+            )
+        return cls._triangular(parameters, input_frequencies.copy(), maximum_frequency)
+
+    @staticmethod
+    def _validate_input_frequencies(input_frequencies: FloatArray) -> None:
+        if (
+            input_frequencies.dtype != np.float64
+            or input_frequencies.ndim != 1
+            or input_frequencies.size < 2
+            or not np.isfinite(input_frequencies).all()
+            or input_frequencies[0] < 0
+            or np.any(np.diff(input_frequencies) <= 0)
+        ):
+            raise InvalidParameterError(
+                "input_frequencies must be 1-D float64 with at least two finite, "
+                + "non-negative and strictly increasing values"
+            )
+
+    @classmethod
+    def _triangular(
+        cls,
+        parameters: MelFilterbankParameters,
+        input_frequencies: FloatArray,
+        maximum_frequency: float,
+    ) -> Self:
+        edge_mels: FloatArray = np.linspace(
+            parameters.scale.hz_to_mel(np.array(parameters.minimum_frequency)),
+            parameters.scale.hz_to_mel(np.array(maximum_frequency)),
+            parameters.band_count + 2,
+        )
+        edges: FloatArray = parameters.scale.mel_to_hz(edge_mels)
+        widths: FloatArray = np.diff(edges)
+        offsets: FloatArray = edges[:, np.newaxis] - input_frequencies[np.newaxis, :]
+        rising: FloatArray = -offsets[:-2] / widths[:-1, np.newaxis]
+        falling: FloatArray = offsets[2:] / widths[1:, np.newaxis]
+        weights: FloatArray = np.maximum(0.0, np.minimum(rising, falling))
+        match parameters.normalization:
+            case MelNormalization.PEAK:
+                pass
+            case MelNormalization.AREA:
+                weights *= (2.0 / (edges[2:] - edges[:-2]))[:, np.newaxis]
+        empty_bands: NDArray[np.intp] = np.flatnonzero(~np.any(weights > 0, axis=1))
+        if empty_bands.size > 0 and not parameters.is_empty_band_allowed:
+            raise InvalidParameterError(
+                f"mel bands {empty_bands.tolist()} contain no input frequency; use fewer "
+                + "bands, a wider frequency range, a finer frequency axis, or allow empty bands"
+            )
+        return cls(weights, input_frequencies, edges[1:-1].copy())
+
+    @property
+    def band_count(self) -> int:
+        """
+        Return the number of mel bands.
+
+        Returns
+        -------
+        int
+            Rows of `weights`.
+        """
+        return int(self.weights.shape[0])
+
+    def apply(self, spectrogram: Spectrogram) -> Spectrogram:
+        """
+        Map a magnitude or power spectrogram onto the mel bands.
+
+        Parameters
+        ----------
+        spectrogram : Spectrogram
+            Magnitude or power values whose frequency axis is
+            `input_frequencies`.
+
+        Returns
+        -------
+        Spectrogram
+            Values shaped ``(..., bands, frames)`` of the same quantity, with
+            `center_frequencies` as the frequency axis.
+
+        Raises
+        ------
+        InvalidSpectrogramError
+            If the quantity is neither magnitude nor power, or the frequency
+            axis differs from `input_frequencies`.
+        """
+        match spectrogram.quantity:
+            case SpectralQuantity.MAGNITUDE | SpectralQuantity.POWER:
+                pass
+            case SpectralQuantity.DECIBEL | SpectralQuantity.PHASE:
+                raise InvalidSpectrogramError(
+                    "mel filterbanks apply to magnitude or power, "
+                    + f"got {spectrogram.quantity.name}"
+                )
+        if not is_same_axis(spectrogram.frequencies, self.input_frequencies):
+            raise InvalidSpectrogramError(
+                "the frequency axis does not match the filterbank's "
+                + f"{self.input_frequencies.size} input frequencies"
+            )
+        values: FloatArray = self.weights @ spectrogram.values
+        return Spectrogram(
+            values, self.center_frequencies.copy(), spectrogram.times, spectrogram.quantity
+        )
