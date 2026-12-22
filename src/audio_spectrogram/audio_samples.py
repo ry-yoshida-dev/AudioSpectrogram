@@ -1,19 +1,18 @@
 """Validation of the audio arrays the transforms accept."""
 
 import numpy as np
-from array_type import Float64Array
+from array_type import Float64Array, FloatArray
 
-from .array_types import AudioArray
 from .errors import InvalidAudioError
 
 
-def as_audio_samples(audio: AudioArray, minimum_sample_count: int) -> Float64Array:
+def as_audio_samples(audio: FloatArray, minimum_sample_count: int) -> Float64Array:
     """
     Validate ``audio`` and return it as float64 with samples along the last axis.
 
     Parameters
     ----------
-    audio : AudioArray
+    audio : FloatArray
         Floating-point samples shaped ``(samples,)`` or ``(channels, samples)``.
     minimum_sample_count : int
         Fewest samples per channel the caller can process.

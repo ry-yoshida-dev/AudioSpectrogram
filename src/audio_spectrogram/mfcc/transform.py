@@ -1,8 +1,7 @@
 import numpy as np
-from array_type import Float64Array
+from array_type import Float64Array, FloatArray
 from scipy.fft import dct
 
-from ..array_types import AudioArray
 from ..errors import InvalidParameterError, InvalidSpectrogramError
 from ..mel import MelSpectrogramTransform
 from ..representations import Cepstrogram, SpectralQuantity, Spectrogram
@@ -79,13 +78,13 @@ class MFCCTransform:
         )
         return weights
 
-    def compute(self, audio: AudioArray) -> Cepstrogram:
+    def compute(self, audio: FloatArray) -> Cepstrogram:
         """
         Compute the MFCCs of audio.
 
         Parameters
         ----------
-        audio : AudioArray
+        audio : FloatArray
             Floating-point samples shaped ``(samples,)`` or ``(channels, samples)``.
 
         Returns

@@ -9,7 +9,6 @@ Time-frequency representations of audio arrays. Every public symbol is re-export
 
 | Component | Description |
 |-----------|-------------|
-| [array_types.py](array_types.py) | `AudioArray` alias |
 | [audio_samples.py](audio_samples.py) | Validation of the audio arrays the transforms accept |
 | [representations/](representations/README.md) | Result types carrying values with their frequency and time axes |
 | [stft/](stft/README.md) | `ShortTimeFourierTransform`, its parameters and analysis windows |

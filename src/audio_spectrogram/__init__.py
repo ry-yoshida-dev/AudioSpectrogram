@@ -1,8 +1,7 @@
 """Time-frequency representations of audio: STFT, mel spectrogram, MFCC and Griffin-Lim."""
 
-from array_type import Complex128Array, Float64Array
+from array_type import Complex128Array, Float64Array, FloatArray
 
-from .array_types import AudioArray
 from .decibel import DecibelReference, DecibelScale, MaximumScope
 from .errors import (
     InvalidAudioError,
@@ -39,7 +38,6 @@ from .stft import (
 )
 
 __all__ = [
-    "AudioArray",
     "Cepstrogram",
     "Complex128Array",
     "ComplexSpectrogram",
@@ -47,6 +45,7 @@ __all__ = [
     "DecibelReference",
     "DecibelScale",
     "Float64Array",
+    "FloatArray",
     "GaussianWindow",
     "GriffinLim",
     "GriffinLimParameters",

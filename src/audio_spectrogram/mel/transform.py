@@ -1,8 +1,7 @@
 from typing import Self
 
-from array_type import Float64Array
+from array_type import Float64Array, FloatArray
 
-from ..array_types import AudioArray
 from ..decibel import DecibelScale
 from ..errors import InvalidParameterError
 from ..representations import ComplexSpectrogram, SpectralQuantity, Spectrogram
@@ -130,13 +129,13 @@ class MelSpectrogramTransform:
         """
         return self._quantity
 
-    def compute(self, audio: AudioArray) -> Spectrogram:
+    def compute(self, audio: FloatArray) -> Spectrogram:
         """
         Compute the mel spectrogram.
 
         Parameters
         ----------
-        audio : AudioArray
+        audio : FloatArray
             Floating-point samples shaped ``(samples,)`` or ``(channels, samples)``.
 
         Returns
@@ -161,13 +160,13 @@ class MelSpectrogramTransform:
                 raise AssertionError(f"unreachable: quantity {self._quantity.name}")
         return self._filterbank.apply(linear)
 
-    def compute_log(self, audio: AudioArray, scale: DecibelScale) -> Spectrogram:
+    def compute_log(self, audio: FloatArray, scale: DecibelScale) -> Spectrogram:
         """
         Compute the log-mel spectrogram in decibels.
 
         Parameters
         ----------
-        audio : AudioArray
+        audio : FloatArray
             Floating-point samples shaped ``(samples,)`` or ``(channels, samples)``.
         scale : DecibelScale
             Reference, floor and dynamic range of the conversion.

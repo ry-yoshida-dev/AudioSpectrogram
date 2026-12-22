@@ -1,13 +1,12 @@
 import math
 
 import numpy as np
-from array_type import Complex128Array, Float64Array
+from array_type import Complex128Array, Float64Array, FloatArray
 from numpy.lib.stride_tricks import sliding_window_view
 from numpy.typing import NDArray
 from scipy.fft import irfft, rfft
 from scipy.signal import ShortTimeFFT
 
-from ..array_types import AudioArray
 from ..audio_samples import as_audio_samples
 from ..errors import (
     InvalidParameterError,
@@ -219,13 +218,13 @@ class ShortTimeFourierTransform:
         times: Float64Array = center_samples / self._sample_rate
         return times
 
-    def forward(self, audio: AudioArray) -> ComplexSpectrogram:
+    def forward(self, audio: FloatArray) -> ComplexSpectrogram:
         """
         Compute the STFT of the audio.
 
         Parameters
         ----------
-        audio : AudioArray
+        audio : FloatArray
             Floating-point samples shaped ``(samples,)`` or
             ``(channels, samples)``, at least `minimum_sample_count` samples
             long.
