@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Float64Array
 
-from ..array_types import FloatArray
 from ..decibel import DecibelScale
 from ..errors import InvalidSpectrogramError
 from .axes import validate_axis, validate_values_shape
@@ -16,21 +16,21 @@ class Spectrogram:
 
     Attributes
     ----------
-    values : FloatArray
+    values : Float64Array
         Values shaped ``(frequencies, frames)`` for mono audio or
         ``(channels, frequencies, frames)`` for multichannel audio.
-    frequencies : FloatArray
+    frequencies : Float64Array
         Frequency of each bin in Hz, strictly increasing. Bins need not be
         evenly spaced (mel bands are not).
-    times : FloatArray
+    times : Float64Array
         Center time of each frame in seconds, strictly increasing.
     quantity : SpectralQuantity
         What the values measure.
     """
 
-    values: FloatArray
-    frequencies: FloatArray
-    times: FloatArray
+    values: Float64Array
+    frequencies: Float64Array
+    times: Float64Array
     quantity: SpectralQuantity
 
     def __post_init__(self) -> None:
@@ -74,7 +74,7 @@ class Spectrogram:
         """
         match self.quantity:
             case SpectralQuantity.MAGNITUDE:
-                levels: FloatArray = scale.convert(self.values, decibels_per_decade=20.0)
+                levels: Float64Array = scale.convert(self.values, decibels_per_decade=20.0)
             case SpectralQuantity.POWER:
                 levels = scale.convert(self.values, decibels_per_decade=10.0)
             case SpectralQuantity.DECIBEL | SpectralQuantity.PHASE:

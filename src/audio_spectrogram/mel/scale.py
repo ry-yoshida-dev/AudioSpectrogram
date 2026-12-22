@@ -2,8 +2,7 @@ import math
 from enum import Enum
 
 import numpy as np
-
-from ..array_types import FloatArray
+from array_type import Float64Array
 
 _SLANEY_LINEAR_HZ_PER_MEL: float = 200.0 / 3.0
 _SLANEY_BREAK_HZ: float = 1000.0
@@ -27,54 +26,54 @@ class MelScale(Enum):
     SLANEY = "slaney"
     HTK = "htk"
 
-    def hz_to_mel(self, frequencies: FloatArray) -> FloatArray:
+    def hz_to_mel(self, frequencies: Float64Array) -> Float64Array:
         """
         Convert frequencies to mels.
 
         Parameters
         ----------
-        frequencies : FloatArray
+        frequencies : Float64Array
             Non-negative frequencies in Hz.
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Mels, shaped like `frequencies`.
         """
         match self:
             case MelScale.SLANEY:
-                linear: FloatArray = frequencies / _SLANEY_LINEAR_HZ_PER_MEL
-                logarithmic: FloatArray = (
+                linear: Float64Array = frequencies / _SLANEY_LINEAR_HZ_PER_MEL
+                logarithmic: Float64Array = (
                     _SLANEY_BREAK_MEL
                     + np.log(np.maximum(frequencies, _SLANEY_BREAK_HZ) / _SLANEY_BREAK_HZ)
                     / _SLANEY_LOG_STEP
                 )
-                mels: FloatArray = np.where(frequencies >= _SLANEY_BREAK_HZ, logarithmic, linear)
+                mels: Float64Array = np.where(frequencies >= _SLANEY_BREAK_HZ, logarithmic, linear)
             case MelScale.HTK:
                 mels = 2595.0 * np.log10(1.0 + frequencies / 700.0)
         return mels
 
-    def mel_to_hz(self, mels: FloatArray) -> FloatArray:
+    def mel_to_hz(self, mels: Float64Array) -> Float64Array:
         """
         Convert mels to frequencies.
 
         Parameters
         ----------
-        mels : FloatArray
+        mels : Float64Array
             Non-negative mels.
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Frequencies in Hz, shaped like `mels`.
         """
         match self:
             case MelScale.SLANEY:
-                linear_frequencies: FloatArray = mels * _SLANEY_LINEAR_HZ_PER_MEL
-                logarithmic_frequencies: FloatArray = _SLANEY_BREAK_HZ * np.exp(
+                linear_frequencies: Float64Array = mels * _SLANEY_LINEAR_HZ_PER_MEL
+                logarithmic_frequencies: Float64Array = _SLANEY_BREAK_HZ * np.exp(
                     _SLANEY_LOG_STEP * (np.maximum(mels, _SLANEY_BREAK_MEL) - _SLANEY_BREAK_MEL)
                 )
-                frequencies: FloatArray = np.where(
+                frequencies: Float64Array = np.where(
                     mels >= _SLANEY_BREAK_MEL, logarithmic_frequencies, linear_frequencies
                 )
             case MelScale.HTK:

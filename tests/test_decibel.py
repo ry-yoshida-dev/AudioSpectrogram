@@ -5,7 +5,7 @@ import pytest
 from audio_spectrogram import (
     DecibelReference,
     DecibelScale,
-    FloatArray,
+    Float64Array,
     InvalidParameterError,
     InvalidSpectrogramError,
     MaximumScope,
@@ -15,7 +15,7 @@ from audio_spectrogram import (
 )
 
 
-def _spectrogram(values: FloatArray, quantity: SpectralQuantity) -> Spectrogram:
+def _spectrogram(values: Float64Array, quantity: SpectralQuantity) -> Spectrogram:
     return Spectrogram(
         values,
         np.arange(values.shape[-2], dtype=np.float64),
@@ -25,7 +25,7 @@ def _spectrogram(values: FloatArray, quantity: SpectralQuantity) -> Spectrogram:
 
 
 def test_power_and_magnitude_give_the_same_levels() -> None:
-    magnitude: FloatArray = np.array([[1.0, 10.0], [0.1, 0.0]])
+    magnitude: Float64Array = np.array([[1.0, 10.0], [0.1, 0.0]])
     scale: DecibelScale = DecibelScale(minimum_value=1e-10, top_db=None)
 
     from_magnitude: Spectrogram = _spectrogram(magnitude, SpectralQuantity.MAGNITUDE).to_decibels(
@@ -80,7 +80,7 @@ def test_negative_values_are_rejected() -> None:
 
 
 def test_empty_values_are_rejected() -> None:
-    values: FloatArray = np.zeros((2, 0))
+    values: Float64Array = np.zeros((2, 0))
     spectrogram: Spectrogram = Spectrogram(
         values, np.array([0.0, 1.0]), np.zeros(0), SpectralQuantity.POWER
     )
@@ -100,14 +100,14 @@ def test_scale_rejects_invalid_parameters(
         DecibelScale(reference_value=reference_value, minimum_value=minimum_value, top_db=top_db)
 
 
-def test_matches_librosa(stft: ShortTimeFourierTransform, noise: FloatArray) -> None:
+def test_matches_librosa(stft: ShortTimeFourierTransform, noise: Float64Array) -> None:
     power: Spectrogram = stft.forward(noise[0]).power()
     scale: DecibelScale = DecibelScale(
         reference=DecibelReference.MAXIMUM, minimum_value=1e-8, top_db=60.0
     )
 
     # librosa's ref parameter is typed with an unknown callable.
-    expected: FloatArray = librosa.power_to_db(  # pyright: ignore[reportUnknownMemberType]
+    expected: Float64Array = librosa.power_to_db(  # pyright: ignore[reportUnknownMemberType]
         power.values, ref=np.max, amin=1e-8, top_db=60.0
     )
 

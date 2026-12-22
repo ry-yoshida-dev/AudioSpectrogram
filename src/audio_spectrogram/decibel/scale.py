@@ -2,8 +2,8 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Float64Array
 
-from ..array_types import FloatArray
 from ..errors import InvalidParameterError, InvalidSpectrogramError
 from .maximum_scope import MaximumScope
 from .reference import DecibelReference
@@ -65,20 +65,20 @@ class DecibelScale:
                 f"top_db must be non-negative and finite, got {self.top_db}"
             )
 
-    def convert(self, values: FloatArray, decibels_per_decade: float) -> FloatArray:
+    def convert(self, values: Float64Array, decibels_per_decade: float) -> Float64Array:
         """
         Convert non-negative values to decibels.
 
         Parameters
         ----------
-        values : FloatArray
+        values : Float64Array
             Non-negative magnitudes or powers shaped ``(..., frequencies, frames)``.
         decibels_per_decade : float
             ``20`` for magnitudes, ``10`` for powers.
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Levels in dB, shaped like `values`.
 
         Raises
@@ -92,10 +92,10 @@ class DecibelScale:
             raise InvalidSpectrogramError("only non-negative values convert to decibels")
         match self.reference:
             case DecibelReference.FIXED:
-                reference: FloatArray | float = self.reference_value
+                reference: Float64Array | float = self.reference_value
             case DecibelReference.MAXIMUM:
                 reference = self._maximum(values, self.reference_scope)
-        levels: FloatArray = decibels_per_decade * (
+        levels: Float64Array = decibels_per_decade * (
             np.log10(np.maximum(values, self.minimum_value))
             - np.log10(np.maximum(reference, self.minimum_value))
         )
@@ -104,10 +104,10 @@ class DecibelScale:
         return levels
 
     @staticmethod
-    def _maximum(values: FloatArray, scope: MaximumScope) -> FloatArray:
+    def _maximum(values: Float64Array, scope: MaximumScope) -> Float64Array:
         match scope:
             case MaximumScope.GLOBAL:
-                maximum: FloatArray = np.max(values, keepdims=True)
+                maximum: Float64Array = np.max(values, keepdims=True)
             case MaximumScope.PER_CHANNEL:
                 maximum = np.max(values, axis=(-2, -1), keepdims=True)
         return maximum

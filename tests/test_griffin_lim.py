@@ -5,7 +5,7 @@ from numpy.typing import NDArray
 from audio_spectrogram import (
     ComplexSpectrogram,
     DecibelScale,
-    FloatArray,
+    Float64Array,
     GriffinLim,
     GriffinLimParameters,
     GriffinLimResult,
@@ -26,10 +26,10 @@ SAMPLE_COUNT: int = 8000
 
 
 @pytest.fixture
-def signal() -> FloatArray:
-    times: FloatArray = np.arange(SAMPLE_COUNT) / SAMPLE_RATE
-    noise: FloatArray = np.random.default_rng(1).standard_normal(SAMPLE_COUNT)
-    wave: FloatArray = (
+def signal() -> Float64Array:
+    times: Float64Array = np.arange(SAMPLE_COUNT) / SAMPLE_RATE
+    noise: Float64Array = np.random.default_rng(1).standard_normal(SAMPLE_COUNT)
+    wave: Float64Array = (
         sine(440.0, SAMPLE_COUNT)
         + 0.5 * sine(1234.0, SAMPLE_COUNT) * np.exp(-3.0 * times)
         + 0.2 * noise
@@ -38,14 +38,14 @@ def signal() -> FloatArray:
 
 
 @pytest.fixture
-def magnitude(stft: ShortTimeFourierTransform, signal: FloatArray) -> Spectrogram:
+def magnitude(stft: ShortTimeFourierTransform, signal: Float64Array) -> Spectrogram:
     return stft.forward(signal).magnitude()
 
 
 def _spectral_convergence(
-    stft: ShortTimeFourierTransform, audio: FloatArray, magnitude: Spectrogram
+    stft: ShortTimeFourierTransform, audio: Float64Array, magnitude: Spectrogram
 ) -> float:
-    difference: FloatArray = np.abs(stft.forward(audio).values) - magnitude.values
+    difference: Float64Array = np.abs(stft.forward(audio).values) - magnitude.values
     return float(np.linalg.norm(difference) / np.linalg.norm(magnitude.values))
 
 
@@ -56,7 +56,7 @@ def test_classic_griffin_lim_never_increases_spectral_convergence(
 
     result: GriffinLimResult = reconstruction.reconstruct(magnitude, SAMPLE_COUNT)
 
-    convergences: FloatArray = result.spectral_convergences
+    convergences: Float64Array = result.spectral_convergences
     assert convergences.shape == (50,)
     assert np.all(np.diff(convergences) <= 1e-12)
     assert convergences[-1] < 0.25 * convergences[0]
@@ -89,8 +89,8 @@ def test_last_convergence_belongs_to_the_returned_audio(
     )
 
 
-def test_multichannel_magnitude(stft: ShortTimeFourierTransform, signal: FloatArray) -> None:
-    stereo: FloatArray = np.stack([signal, signal[::-1].copy()])
+def test_multichannel_magnitude(stft: ShortTimeFourierTransform, signal: Float64Array) -> None:
+    stereo: Float64Array = np.stack([signal, signal[::-1].copy()])
     magnitude: Spectrogram = stft.forward(stereo).magnitude()
 
     result: GriffinLimResult = GriffinLim(stft, GriffinLimParameters(20)).reconstruct(
@@ -123,7 +123,7 @@ def test_zero_initial_phase_starts_from_the_magnitude_alone(
 
     result: GriffinLimResult = GriffinLim(stft, parameters).reconstruct(magnitude, SAMPLE_COUNT)
 
-    expected: FloatArray = stft.inverse(
+    expected: Float64Array = stft.inverse(
         ComplexSpectrogram(
             magnitude.values.astype(np.complex128), magnitude.frequencies, magnitude.times
         ),
@@ -133,7 +133,7 @@ def test_zero_initial_phase_starts_from_the_magnitude_alone(
 
 
 def test_rejects_a_non_magnitude_spectrogram(
-    stft: ShortTimeFourierTransform, signal: FloatArray
+    stft: ShortTimeFourierTransform, signal: Float64Array
 ) -> None:
     power: Spectrogram = stft.forward(signal).power()
 
@@ -180,7 +180,7 @@ def test_rejects_a_mismatched_frame_count(
         GriffinLim(stft, GriffinLimParameters()).reconstruct(magnitude, SAMPLE_COUNT // 2)
 
 
-def test_rejects_a_non_invertible_stft(signal: FloatArray) -> None:
+def test_rejects_a_non_invertible_stft(signal: Float64Array) -> None:
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
         STFTParameters(512, 600, 512), SAMPLE_RATE
     )
@@ -219,7 +219,7 @@ def test_stops_when_the_improvement_stalls(
 
     result: GriffinLimResult = GriffinLim(stft, parameters).reconstruct(magnitude, SAMPLE_COUNT)
 
-    improvements: FloatArray = -np.diff(result.spectral_convergences)
+    improvements: Float64Array = -np.diff(result.spectral_convergences)
     assert result.iteration_count < 500
     assert improvements[-1] < 1e-3
     assert np.all(improvements[:-1] >= 1e-3)
@@ -252,7 +252,7 @@ def test_phase_estimate_continues_an_earlier_reconstruction(
 
 
 def test_exact_phase_estimate_reconstructs_the_signal(
-    stft: ShortTimeFourierTransform, signal: FloatArray, magnitude: Spectrogram
+    stft: ShortTimeFourierTransform, signal: Float64Array, magnitude: Spectrogram
 ) -> None:
     phase: Spectrogram = stft.forward(signal).phase()
 
@@ -274,7 +274,7 @@ def test_rejects_a_phase_estimate_that_is_not_phase(
 
 
 def test_rejects_a_phase_estimate_of_another_shape(
-    stft: ShortTimeFourierTransform, signal: FloatArray, magnitude: Spectrogram
+    stft: ShortTimeFourierTransform, signal: Float64Array, magnitude: Spectrogram
 ) -> None:
     stereo_phase: Spectrogram = stft.forward(np.stack([signal, signal])).phase()
 
@@ -347,6 +347,6 @@ def test_parameters_reject_invalid_stopping_thresholds(
 
 
 @pytest.mark.parametrize("convergences", [np.zeros(0), np.zeros((2, 2))])
-def test_result_rejects_invalid_convergences(convergences: FloatArray) -> None:
+def test_result_rejects_invalid_convergences(convergences: Float64Array) -> None:
     with pytest.raises(InvalidResultError, match="spectral_convergences"):
         GriffinLimResult(np.zeros(10), convergences)

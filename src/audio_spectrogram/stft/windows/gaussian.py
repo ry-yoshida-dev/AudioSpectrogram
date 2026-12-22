@@ -2,9 +2,9 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Float64Array
 from scipy.signal.windows import gaussian
 
-from ...array_types import FloatArray
 from ...errors import InvalidParameterError
 from ..window import Window
 
@@ -40,7 +40,7 @@ class GaussianWindow(Window):
                 f"standard_deviation must be positive and finite, got {self.standard_deviation}"
             )
 
-    def samples(self, length: int) -> FloatArray:
+    def samples(self, length: int) -> Float64Array:
         """
         Return the window sampled at ``length`` points.
 
@@ -51,7 +51,7 @@ class GaussianWindow(Window):
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Window values, ``length`` samples long.
         """
         return np.asarray(

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from ..array_types import FloatArray
+from array_type import Float64Array
 
 
 class Window(ABC):
@@ -9,7 +9,7 @@ class Window(ABC):
     """
 
     @abstractmethod
-    def samples(self, length: int) -> FloatArray:
+    def samples(self, length: int) -> Float64Array:
         """
         Return the window sampled at ``length`` points.
 
@@ -20,7 +20,7 @@ class Window(ABC):
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Real window values, ``length`` samples long.
 
         Raises

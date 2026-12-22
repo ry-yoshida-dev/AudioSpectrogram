@@ -2,9 +2,9 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Float64Array
 from scipy.signal.windows import kaiser
 
-from ...array_types import FloatArray
 from ...errors import InvalidParameterError
 from ..window import Window
 
@@ -39,7 +39,7 @@ class KaiserWindow(Window):
         if not (math.isfinite(self.beta) and self.beta >= 0):
             raise InvalidParameterError(f"beta must be non-negative and finite, got {self.beta}")
 
-    def samples(self, length: int) -> FloatArray:
+    def samples(self, length: int) -> Float64Array:
         """
         Return the window sampled at ``length`` points.
 
@@ -50,7 +50,7 @@ class KaiserWindow(Window):
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Window values, ``length`` samples long.
         """
         return np.asarray(kaiser(length, self.beta, sym=not self.is_periodic), dtype=np.float64)

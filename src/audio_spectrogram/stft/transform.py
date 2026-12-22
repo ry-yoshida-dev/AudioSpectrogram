@@ -1,12 +1,13 @@
 import math
 
 import numpy as np
+from array_type import Complex128Array, Float64Array
 from numpy.lib.stride_tricks import sliding_window_view
 from numpy.typing import NDArray
 from scipy.fft import irfft, rfft
 from scipy.signal import ShortTimeFFT
 
-from ..array_types import AudioArray, ComplexArray, FloatArray
+from ..array_types import AudioArray
 from ..audio_samples import as_audio_samples
 from ..errors import (
     InvalidParameterError,
@@ -57,7 +58,7 @@ class ShortTimeFourierTransform:
             )
         self._parameters: STFTParameters = parameters
         self._sample_rate: float = float(sample_rate)
-        self._window: FloatArray = parameters.window.samples(parameters.frame_length)
+        self._window: Float64Array = parameters.window.samples(parameters.frame_length)
         nonzero_indices: NDArray[np.intp] = np.flatnonzero(self._window)
         self._first_nonzero: int = int(nonzero_indices[0])
         self._last_nonzero: int = int(nonzero_indices[-1])
@@ -65,10 +66,10 @@ class ShortTimeFourierTransform:
         self._frame_start_offset: int = (
             parameters.frame_length // 2 if parameters.padding.is_centered else 0
         )
-        self._frequencies: FloatArray = np.fft.rfftfreq(
+        self._frequencies: Float64Array = np.fft.rfftfreq(
             parameters.fft_size, d=1.0 / self._sample_rate
         )
-        self._spectrum_factors: ComplexArray = self._build_spectrum_factors()
+        self._spectrum_factors: Complex128Array = self._build_spectrum_factors()
         self._is_invertible: bool = bool(
             ShortTimeFFT(
                 self._window, parameters.hop_length, self._sample_rate, mfft=parameters.fft_size
@@ -100,25 +101,25 @@ class ShortTimeFourierTransform:
         return self._sample_rate
 
     @property
-    def window(self) -> FloatArray:
+    def window(self) -> Float64Array:
         """
         Return the analysis window.
 
         Returns
         -------
-        FloatArray
+        Float64Array
             A copy of the window, `frame_length` samples long.
         """
         return self._window.copy()
 
     @property
-    def frequencies(self) -> FloatArray:
+    def frequencies(self) -> Float64Array:
         """
         Return the frequency of each bin.
 
         Returns
         -------
-        FloatArray
+        Float64Array
             ``fft_size // 2 + 1`` frequencies in Hz from 0 to at most Nyquist.
         """
         return self._frequencies.copy()
@@ -190,7 +191,7 @@ class ShortTimeFourierTransform:
         stop: int = (sample_count - 1 + center_offset - self._first_nonzero) // hop_length + 1
         return range(first, stop)
 
-    def times(self, sample_count: int) -> FloatArray:
+    def times(self, sample_count: int) -> Float64Array:
         """
         Return the center time of each frame computed for a signal length.
 
@@ -201,7 +202,7 @@ class ShortTimeFourierTransform:
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Times in seconds; negative for frames centered before the signal.
 
         Raises
@@ -210,12 +211,12 @@ class ShortTimeFourierTransform:
             If `sample_count` is less than `minimum_sample_count`.
         """
         indices: range = self.frame_indices(sample_count)
-        center_samples: FloatArray = (
+        center_samples: Float64Array = (
             np.arange(indices.start, indices.stop, dtype=np.float64) * self._parameters.hop_length
             - self._frame_start_offset
             + self._parameters.frame_length // 2
         )
-        times: FloatArray = center_samples / self._sample_rate
+        times: Float64Array = center_samples / self._sample_rate
         return times
 
     def forward(self, audio: AudioArray) -> ComplexSpectrogram:
@@ -241,22 +242,22 @@ class ShortTimeFourierTransform:
             If the audio is not a finite floating-point array of a valid shape
             and length.
         """
-        samples: FloatArray = as_audio_samples(audio, self.minimum_sample_count)
+        samples: Float64Array = as_audio_samples(audio, self.minimum_sample_count)
         sample_count: int = samples.shape[-1]
         indices: range = self.frame_indices(sample_count)
         frame_length: int = self._parameters.frame_length
         hop_length: int = self._parameters.hop_length
         first_sample: int = self._frame_start(indices.start)
         stop_sample: int = self._frame_start(indices.stop - 1) + frame_length
-        padded: FloatArray = self._pad(
+        padded: Float64Array = self._pad(
             samples[..., max(first_sample, 0) : min(stop_sample, sample_count)],
             max(-first_sample, 0),
             max(stop_sample - sample_count, 0),
         )
-        frames: FloatArray = sliding_window_view(padded, frame_length, axis=-1)[
+        frames: Float64Array = sliding_window_view(padded, frame_length, axis=-1)[
             ..., ::hop_length, :
         ]
-        spectra: ComplexArray = np.asarray(
+        spectra: Complex128Array = np.asarray(
             rfft(frames * self._window, n=self._parameters.fft_size, axis=-1),
             dtype=np.complex128,
         )
@@ -268,7 +269,7 @@ class ShortTimeFourierTransform:
             times=self.times(sample_count),
         )
 
-    def inverse(self, spectrogram: ComplexSpectrogram, sample_count: int) -> FloatArray:
+    def inverse(self, spectrogram: ComplexSpectrogram, sample_count: int) -> Float64Array:
         """
         Reconstruct a signal from its STFT by weighted overlap-add.
 
@@ -290,7 +291,7 @@ class ShortTimeFourierTransform:
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Samples shaped like the spectrogram without its last two axes, plus
             a final sample axis of length `sample_count`.
 
@@ -317,7 +318,7 @@ class ShortTimeFourierTransform:
         indices: range = self.frame_indices(sample_count)
         frame_length: int = self._parameters.frame_length
         first_sample: int = self._frame_start(indices.start)
-        envelope: FloatArray = self._squared_window_envelope(len(indices))
+        envelope: Float64Array = self._squared_window_envelope(len(indices))
         # Positions of the signal's samples inside the overlap-added buffer.
         source_start: int = max(-first_sample, 0)
         target_start: int = max(first_sample, 0)
@@ -335,29 +336,29 @@ class ShortTimeFourierTransform:
             case UncoveredSamplePolicy.RAISE | UncoveredSamplePolicy.ZERO:
                 pass
 
-        frame_spectra: ComplexArray = np.swapaxes(spectrogram.values, -1, -2)
+        frame_spectra: Complex128Array = np.swapaxes(spectrogram.values, -1, -2)
         if self._has_spectrum_factors():
             frame_spectra = frame_spectra / self._spectrum_factors
-        segments: FloatArray = np.asarray(
+        segments: Float64Array = np.asarray(
             irfft(frame_spectra, n=self._parameters.fft_size, axis=-1), dtype=np.float64
         )[..., :frame_length]
-        summed: FloatArray = self._overlap_add(segments * self._window)
-        normalized: FloatArray = np.where(
+        summed: Float64Array = self._overlap_add(segments * self._window)
+        normalized: Float64Array = np.where(
             is_covered, summed / np.where(is_covered, envelope, 1.0), 0.0
         )
-        signal: FloatArray = np.zeros((*segments.shape[:-2], sample_count), dtype=np.float64)
+        signal: Float64Array = np.zeros((*segments.shape[:-2], sample_count), dtype=np.float64)
         signal[..., target_start : target_start + copy_count] = normalized[
             ..., source_start : source_start + copy_count
         ]
         return signal
 
-    def validate_frequencies(self, frequencies: FloatArray) -> None:
+    def validate_frequencies(self, frequencies: Float64Array) -> None:
         """
         Check that a spectrogram's frequency axis is this transform's.
 
         Parameters
         ----------
-        frequencies : FloatArray
+        frequencies : Float64Array
             Frequency axis of a spectrogram, in Hz.
 
         Raises
@@ -398,7 +399,7 @@ class ShortTimeFourierTransform:
     def _frame_start(self, frame_index: int) -> int:
         return frame_index * self._parameters.hop_length - self._frame_start_offset
 
-    def _pad(self, samples: FloatArray, before: int, after: int) -> FloatArray:
+    def _pad(self, samples: Float64Array, before: int, after: int) -> Float64Array:
         if before == 0 and after == 0:
             return samples
         pad_width: list[tuple[int, int]] = [(0, 0)] * (samples.ndim - 1) + [(before, after)]
@@ -412,16 +413,18 @@ class ShortTimeFourierTransform:
             case SignalPadding.ODD_REFLECT:
                 return np.pad(samples, pad_width, mode="reflect", reflect_type="odd")
 
-    def _overlap_add(self, segments: FloatArray) -> FloatArray:
+    def _overlap_add(self, segments: Float64Array) -> Float64Array:
         """Sum frames shaped ``(..., frames, frame_length)`` at their hop offsets."""
         hop_length: int = self._parameters.hop_length
         frame_count, frame_length = segments.shape[-2:]
         chunk_count: int = -(-frame_length // hop_length)
         leading_shape: tuple[int, ...] = segments.shape[:-2]
-        padded: FloatArray = np.zeros((*leading_shape, frame_count, chunk_count * hop_length))
+        padded: Float64Array = np.zeros((*leading_shape, frame_count, chunk_count * hop_length))
         padded[..., :frame_length] = segments
-        chunks: FloatArray = padded.reshape((*leading_shape, frame_count, chunk_count, hop_length))
-        summed: FloatArray = np.zeros(
+        chunks: Float64Array = padded.reshape(
+            (*leading_shape, frame_count, chunk_count, hop_length)
+        )
+        summed: Float64Array = np.zeros(
             (*leading_shape, (frame_count + chunk_count - 1) * hop_length), dtype=np.float64
         )
         # Each frame splits into hop-long chunks; chunk j of every frame lands j hops later,
@@ -433,24 +436,24 @@ class ShortTimeFourierTransform:
             ].reshape((*leading_shape, frame_count * hop_length))
         return summed[..., : (frame_count - 1) * hop_length + frame_length]
 
-    def _squared_window_envelope(self, frame_count: int) -> FloatArray:
+    def _squared_window_envelope(self, frame_count: int) -> Float64Array:
         """Overlap-add the squared window over ``frame_count`` frames in linear time."""
         hop_length: int = self._parameters.hop_length
         frame_length: int = self._parameters.frame_length
         chunk_count: int = -(-frame_length // hop_length)
-        squared: FloatArray = np.zeros(chunk_count * hop_length)
+        squared: Float64Array = np.zeros(chunk_count * hop_length)
         squared[:frame_length] = self._window**2
-        cumulative: FloatArray = np.concatenate(
+        cumulative: Float64Array = np.concatenate(
             (np.zeros((1, hop_length)), np.cumsum(squared.reshape(chunk_count, hop_length), 0))
         )
         # Block b of the envelope sums chunks j of the frames b - j, for every valid j.
         blocks: NDArray[np.int_] = np.arange(frame_count + chunk_count - 1)
         upper: NDArray[np.int_] = np.minimum(chunk_count - 1, blocks) + 1
         lower: NDArray[np.int_] = np.maximum(0, blocks - frame_count + 1)
-        envelope: FloatArray = (cumulative[upper] - cumulative[lower]).reshape(-1)
+        envelope: Float64Array = (cumulative[upper] - cumulative[lower]).reshape(-1)
         return envelope[: (frame_count - 1) * hop_length + frame_length]
 
-    def _build_spectrum_factors(self) -> ComplexArray:
+    def _build_spectrum_factors(self) -> Complex128Array:
         match self._parameters.scaling:
             case SpectrumScaling.NONE:
                 scale: float = 1.0
@@ -467,8 +470,8 @@ class ShortTimeFourierTransform:
                 shift: int = 0
             case PhaseReference.FRAME_CENTER:
                 shift = self._parameters.frame_length // 2
-        angles: FloatArray = 2.0 * np.pi * bins * shift / self._parameters.fft_size
-        factors: ComplexArray = scale * np.exp(1j * angles).astype(np.complex128)
+        angles: Float64Array = 2.0 * np.pi * bins * shift / self._parameters.fft_size
+        factors: Complex128Array = scale * np.exp(1j * angles).astype(np.complex128)
         return factors
 
     def _has_spectrum_factors(self) -> bool:

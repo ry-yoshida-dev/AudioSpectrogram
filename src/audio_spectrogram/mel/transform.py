@@ -1,6 +1,8 @@
 from typing import Self
 
-from ..array_types import AudioArray, FloatArray
+from array_type import Float64Array
+
+from ..array_types import AudioArray
 from ..decibel import DecibelScale
 from ..errors import InvalidParameterError
 from ..representations import ComplexSpectrogram, SpectralQuantity, Spectrogram
@@ -49,7 +51,7 @@ class MelSpectrogramTransform:
                 )
         self._stft: ShortTimeFourierTransform = stft
         self._quantity: SpectralQuantity = quantity
-        frequencies: FloatArray = stft.frequencies
+        frequencies: Float64Array = stft.frequencies
         if not is_same_axis(filterbank.input_frequencies, frequencies):
             raise InvalidParameterError(
                 "the filterbank's input frequencies differ from the STFT's "

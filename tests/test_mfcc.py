@@ -6,7 +6,7 @@ from numpy.typing import NDArray
 from audio_spectrogram import (
     Cepstrogram,
     DecibelScale,
-    FloatArray,
+    Float64Array,
     InvalidParameterError,
     InvalidSpectrogramError,
     MelFilterbankParameters,
@@ -21,11 +21,11 @@ from audio_spectrogram import (
 from .conftest import SAMPLE_RATE
 
 
-def _orthonormal_dct_matrix(size: int) -> FloatArray:
+def _orthonormal_dct_matrix(size: int) -> Float64Array:
     """Write out the orthonormal DCT-II basis, independently of scipy."""
     coefficient: NDArray[np.int_] = np.arange(size)[:, np.newaxis]
     band: NDArray[np.int_] = np.arange(size)[np.newaxis, :]
-    matrix: FloatArray = np.sqrt(2.0 / size) * np.cos(
+    matrix: Float64Array = np.sqrt(2.0 / size) * np.cos(
         np.pi * coefficient * (2 * band + 1) / (2 * size)
     )
     matrix[0] /= np.sqrt(2.0)
@@ -37,7 +37,7 @@ def mel_transform(stft: ShortTimeFourierTransform) -> MelSpectrogramTransform:
     return MelSpectrogramTransform.from_parameters(stft, MelFilterbankParameters(40))
 
 
-def test_shape_and_time_axis(mel_transform: MelSpectrogramTransform, noise: FloatArray) -> None:
+def test_shape_and_time_axis(mel_transform: MelSpectrogramTransform, noise: Float64Array) -> None:
     transform: MFCCTransform = MFCCTransform(mel_transform, MFCCParameters(coefficient_count=13))
 
     stereo: Cepstrogram = transform.compute(noise)
@@ -51,15 +51,15 @@ def test_shape_and_time_axis(mel_transform: MelSpectrogramTransform, noise: Floa
 
 
 def test_coefficients_are_the_hand_computed_dct_of_log_mel(
-    mel_transform: MelSpectrogramTransform, noise: FloatArray
+    mel_transform: MelSpectrogramTransform, noise: Float64Array
 ) -> None:
     parameters: MFCCParameters = MFCCParameters(coefficient_count=13)
     transform: MFCCTransform = MFCCTransform(mel_transform, parameters)
 
     mfcc: Cepstrogram = transform.compute(noise)
 
-    log_mel: FloatArray = mel_transform.compute_log(noise, parameters.decibel_scale).values
-    expected: FloatArray = _orthonormal_dct_matrix(40)[:13] @ log_mel
+    log_mel: Float64Array = mel_transform.compute_log(noise, parameters.decibel_scale).values
+    expected: Float64Array = _orthonormal_dct_matrix(40)[:13] @ log_mel
     np.testing.assert_allclose(mfcc.values, expected, atol=1e-9)
 
 
@@ -79,14 +79,14 @@ def test_dct_of_a_constant_log_mel_has_only_coefficient_zero(
 
 
 def test_liftering_scales_each_coefficient(
-    mel_transform: MelSpectrogramTransform, noise: FloatArray
+    mel_transform: MelSpectrogramTransform, noise: Float64Array
 ) -> None:
     plain: MFCCTransform = MFCCTransform(mel_transform, MFCCParameters(coefficient_count=13))
     liftered: MFCCTransform = MFCCTransform(
         mel_transform, MFCCParameters(coefficient_count=13, lifter=22)
     )
 
-    weights: FloatArray = 1 + 11 * np.sin(np.pi * np.arange(1, 14) / 22)
+    weights: Float64Array = 1 + 11 * np.sin(np.pi * np.arange(1, 14) / 22)
 
     np.testing.assert_allclose(liftered.lifter_weights, weights)
     np.testing.assert_allclose(
@@ -97,7 +97,7 @@ def test_liftering_scales_each_coefficient(
 
 @pytest.mark.parametrize("lifter", [None, 22])
 def test_matches_librosa(
-    mel_transform: MelSpectrogramTransform, noise: FloatArray, lifter: int | None
+    mel_transform: MelSpectrogramTransform, noise: Float64Array, lifter: int | None
 ) -> None:
     transform: MFCCTransform = MFCCTransform(
         mel_transform, MFCCParameters(coefficient_count=20, lifter=lifter)
@@ -106,7 +106,7 @@ def test_matches_librosa(
     mfcc: Cepstrogram = transform.compute(noise[0])
 
     # librosa's ref parameter is typed with an unknown callable.
-    expected: FloatArray = librosa.feature.mfcc(  # pyright: ignore[reportUnknownMemberType]
+    expected: Float64Array = librosa.feature.mfcc(  # pyright: ignore[reportUnknownMemberType]
         y=noise[0],
         sr=SAMPLE_RATE,
         n_mfcc=20,
@@ -125,7 +125,7 @@ def test_matches_librosa(
 
 
 def test_from_log_mel_rejects_power(
-    mel_transform: MelSpectrogramTransform, noise: FloatArray
+    mel_transform: MelSpectrogramTransform, noise: Float64Array
 ) -> None:
     transform: MFCCTransform = MFCCTransform(mel_transform, MFCCParameters())
 
@@ -147,16 +147,16 @@ def test_parameters_reject_invalid_values(coefficient_count: int, lifter: int | 
 
 
 def test_unnormalized_dct_is_the_plain_cosine_sum(
-    mel_transform: MelSpectrogramTransform, noise: FloatArray
+    mel_transform: MelSpectrogramTransform, noise: Float64Array
 ) -> None:
     parameters: MFCCParameters = MFCCParameters(coefficient_count=13, is_orthonormal=False)
 
     mfcc: Cepstrogram = MFCCTransform(mel_transform, parameters).compute(noise[0])
 
-    log_mel: FloatArray = mel_transform.compute_log(noise[0], parameters.decibel_scale).values
+    log_mel: Float64Array = mel_transform.compute_log(noise[0], parameters.decibel_scale).values
     coefficient: NDArray[np.int_] = np.arange(13)[:, np.newaxis]
     band: NDArray[np.int_] = np.arange(40)[np.newaxis, :]
-    basis: FloatArray = 2.0 * np.cos(np.pi * coefficient * (2 * band + 1) / 80)
+    basis: Float64Array = 2.0 * np.cos(np.pi * coefficient * (2 * band + 1) / 80)
     np.testing.assert_allclose(mfcc.values, basis @ log_mel, atol=1e-8)
 
 

@@ -2,9 +2,9 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Float64Array
 from scipy.signal.windows import tukey
 
-from ...array_types import FloatArray
 from ...errors import InvalidParameterError
 from ..window import Window
 
@@ -41,7 +41,7 @@ class TukeyWindow(Window):
                 f"taper_fraction must be in [0, 1], got {self.taper_fraction}"
             )
 
-    def samples(self, length: int) -> FloatArray:
+    def samples(self, length: int) -> Float64Array:
         """
         Return the window sampled at ``length`` points.
 
@@ -52,7 +52,7 @@ class TukeyWindow(Window):
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Window values, ``length`` samples long.
         """
         return np.asarray(

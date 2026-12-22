@@ -3,21 +3,21 @@ import pytest
 
 from audio_spectrogram import (
     Cepstrogram,
-    ComplexArray,
+    Complex128Array,
     ComplexSpectrogram,
-    FloatArray,
+    Float64Array,
     InvalidSpectrogramError,
     SpectralQuantity,
     Spectrogram,
 )
 from audio_spectrogram.representations.axes import is_same_axis
 
-FREQUENCIES: FloatArray = np.array([0.0, 100.0, 200.0])
-TIMES: FloatArray = np.array([0.0, 0.5])
+FREQUENCIES: Float64Array = np.array([0.0, 100.0, 200.0])
+TIMES: Float64Array = np.array([0.0, 0.5])
 
 
 def test_magnitude_power_and_phase_of_a_complex_spectrogram() -> None:
-    values: ComplexArray = np.array([[3 + 4j, -1j], [1 + 0j, -2 + 0j], [0j, 1 + 1j]])
+    values: Complex128Array = np.array([[3 + 4j, -1j], [1 + 0j, -2 + 0j], [0j, 1 + 1j]])
     spectrum: ComplexSpectrogram = ComplexSpectrogram(values, FREQUENCIES, TIMES)
 
     magnitude: Spectrogram = spectrum.magnitude()

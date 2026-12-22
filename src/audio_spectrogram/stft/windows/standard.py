@@ -1,9 +1,9 @@
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Float64Array
 from scipy.signal import get_window
 
-from ...array_types import FloatArray
 from ..window import Window
 from ..window_function import WindowFunction
 
@@ -26,7 +26,7 @@ class StandardWindow(Window):
     function: WindowFunction = WindowFunction.HANN
     is_periodic: bool = True
 
-    def samples(self, length: int) -> FloatArray:
+    def samples(self, length: int) -> Float64Array:
         """
         Return the window sampled at ``length`` points.
 
@@ -37,7 +37,7 @@ class StandardWindow(Window):
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Window values, ``length`` samples long.
         """
         return np.asarray(

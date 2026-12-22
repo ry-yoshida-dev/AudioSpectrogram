@@ -1,6 +1,6 @@
 import numpy as np
+from array_type import Complex128Array, Float64Array
 
-from ..array_types import ComplexArray, FloatArray
 from ..errors import InvalidSpectrogramError, NonInvertibleSTFTError
 from ..representations import ComplexSpectrogram, SpectralQuantity, Spectrogram
 from ..representations.axes import is_same_axis
@@ -105,14 +105,14 @@ class GriffinLim:
 
         parameters: GriffinLimParameters = self._parameters
         momentum_weight: float = parameters.momentum / (1.0 + parameters.momentum)
-        phase_factors: ComplexArray = (
+        phase_factors: Complex128Array = (
             self._initial_phase_factors(magnitude.values.shape)
             if phase_estimate is None
             else np.exp(1j * phase_estimate.values).astype(np.complex128)
         )
-        previous: ComplexArray = np.zeros(magnitude.values.shape, dtype=np.complex128)
-        convergences: FloatArray = np.empty(parameters.iteration_count, dtype=np.float64)
-        audio: FloatArray = np.zeros(0)
+        previous: Complex128Array = np.zeros(magnitude.values.shape, dtype=np.complex128)
+        convergences: Float64Array = np.empty(parameters.iteration_count, dtype=np.float64)
+        audio: Float64Array = np.zeros(0)
         iteration_run_count: int = 0
         for iteration in range(parameters.iteration_count):
             audio = self._stft.inverse(
@@ -121,7 +121,7 @@ class GriffinLim:
                 ),
                 sample_count,
             )
-            rebuilt: ComplexArray = self._stft.forward(audio).values
+            rebuilt: Complex128Array = self._stft.forward(audio).values
             convergence: float = (
                 float(np.linalg.norm(np.abs(rebuilt) - magnitude.values)) / target_norm
             )
@@ -129,14 +129,14 @@ class GriffinLim:
             iteration_run_count = iteration + 1
             if self._is_finished(convergences[:iteration_run_count]):
                 break
-            extrapolated: ComplexArray = rebuilt - momentum_weight * previous
+            extrapolated: Complex128Array = rebuilt - momentum_weight * previous
             phase_factors = extrapolated / np.maximum(
                 np.abs(extrapolated), np.finfo(np.float64).tiny
             )
             previous = rebuilt
         return GriffinLimResult(audio, convergences[:iteration_run_count].copy())
 
-    def _is_finished(self, convergences: FloatArray) -> bool:
+    def _is_finished(self, convergences: Float64Array) -> bool:
         target: float | None = self._parameters.target_spectral_convergence
         if target is not None and convergences[-1] <= target:
             return True
@@ -144,7 +144,7 @@ class GriffinLim:
         patience: int = self._parameters.improvement_patience
         if minimum_improvement is None or convergences.size <= patience:
             return False
-        recent_improvements: FloatArray = -np.diff(convergences[-(patience + 1) :])
+        recent_improvements: Float64Array = -np.diff(convergences[-(patience + 1) :])
         return bool(np.all(recent_improvements < minimum_improvement))
 
     @staticmethod
@@ -162,12 +162,12 @@ class GriffinLim:
                 "phase_estimate must have the shape and axes of the magnitude spectrogram"
             )
 
-    def _initial_phase_factors(self, shape: tuple[int, ...]) -> ComplexArray:
+    def _initial_phase_factors(self, shape: tuple[int, ...]) -> Complex128Array:
         match self._parameters.initial_phase:
             case InitialPhase.RANDOM:
                 generator: np.random.Generator = np.random.default_rng(self._parameters.random_seed)
-                angles: FloatArray = generator.uniform(0.0, 2.0 * np.pi, size=shape)
-                factors: ComplexArray = np.exp(1j * angles)
+                angles: Float64Array = generator.uniform(0.0, 2.0 * np.pi, size=shape)
+                factors: Complex128Array = np.exp(1j * angles)
             case InitialPhase.ZERO:
                 factors = np.ones(shape, dtype=np.complex128)
         return factors

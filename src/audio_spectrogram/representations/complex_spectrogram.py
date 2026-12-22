@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Complex128Array, Float64Array
 
-from ..array_types import ComplexArray, FloatArray
 from ..errors import InvalidSpectrogramError
 from .axes import validate_axis, validate_values_shape
 from .spectral_quantity import SpectralQuantity
@@ -16,18 +16,18 @@ class ComplexSpectrogram:
 
     Attributes
     ----------
-    values : ComplexArray
+    values : Complex128Array
         Values shaped ``(frequencies, frames)`` for mono audio or
         ``(channels, frequencies, frames)`` for multichannel audio.
-    frequencies : FloatArray
+    frequencies : Float64Array
         Frequency of each bin in Hz, strictly increasing.
-    times : FloatArray
+    times : Float64Array
         Center time of each frame in seconds, strictly increasing.
     """
 
-    values: ComplexArray
-    frequencies: FloatArray
-    times: FloatArray
+    values: Complex128Array
+    frequencies: Float64Array
+    times: Float64Array
 
     def __post_init__(self) -> None:
         """
@@ -54,7 +54,7 @@ class ComplexSpectrogram:
         Spectrogram
             Absolute values with the same axes.
         """
-        values: FloatArray = np.abs(self.values)
+        values: Float64Array = np.abs(self.values)
         return Spectrogram(values, self.frequencies, self.times, SpectralQuantity.MAGNITUDE)
 
     def power(self) -> Spectrogram:
@@ -66,7 +66,7 @@ class ComplexSpectrogram:
         Spectrogram
             Squared magnitudes with the same axes.
         """
-        values: FloatArray = self.values.real**2 + self.values.imag**2
+        values: Float64Array = self.values.real**2 + self.values.imag**2
         return Spectrogram(values, self.frequencies, self.times, SpectralQuantity.POWER)
 
     def phase(self) -> Spectrogram:
@@ -78,5 +78,5 @@ class ComplexSpectrogram:
         Spectrogram
             Angles in radians, in ``(-pi, pi]``, with the same axes.
         """
-        values: FloatArray = np.angle(self.values)
+        values: Float64Array = np.angle(self.values)
         return Spectrogram(values, self.frequencies, self.times, SpectralQuantity.PHASE)

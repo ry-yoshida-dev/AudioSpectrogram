@@ -3,7 +3,7 @@ import pytest
 from numpy.typing import NDArray
 
 from audio_spectrogram import (
-    FloatArray,
+    Float64Array,
     InvalidAudioError,
     ShortTimeFourierTransform,
     SignalPadding,
@@ -24,7 +24,9 @@ from .conftest import SAMPLE_RATE
         pytest.param(np.full((2, 4000), np.inf), id="infinity"),
     ],
 )
-def test_forward_rejects_invalid_audio(stft: ShortTimeFourierTransform, audio: FloatArray) -> None:
+def test_forward_rejects_invalid_audio(
+    stft: ShortTimeFourierTransform, audio: Float64Array
+) -> None:
     with pytest.raises(InvalidAudioError):
         stft.forward(audio)
 

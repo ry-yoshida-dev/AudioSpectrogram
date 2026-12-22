@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Float64Array
 
-from ..array_types import FloatArray
 from ..errors import InvalidSpectrogramError
 from .axes import validate_axis, validate_values_shape
 
@@ -14,16 +14,16 @@ class Cepstrogram:
 
     Attributes
     ----------
-    values : FloatArray
+    values : Float64Array
         Coefficients shaped ``(coefficients, frames)`` for mono audio or
         ``(channels, coefficients, frames)`` for multichannel audio.
         Coefficient ``k`` is the ``k``-th DCT-II basis, starting from 0.
-    times : FloatArray
+    times : Float64Array
         Center time of each frame in seconds, strictly increasing.
     """
 
-    values: FloatArray
-    times: FloatArray
+    values: Float64Array
+    times: Float64Array
 
     def __post_init__(self) -> None:
         """

@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Float64Array
 
-from ..array_types import FloatArray
 from ..errors import InvalidResultError
 
 
@@ -13,10 +13,10 @@ class GriffinLimResult:
 
     Attributes
     ----------
-    audio : FloatArray
+    audio : Float64Array
         Samples shaped ``(samples,)`` or ``(channels, samples)``, matching the
         magnitude spectrogram's leading axes.
-    spectral_convergences : FloatArray
+    spectral_convergences : Float64Array
         Spectral convergence after each iteration run, which may be fewer than
         `GriffinLimParameters.iteration_count` when a stopping criterion is
         met: the Frobenius norm of the
@@ -25,8 +25,8 @@ class GriffinLimResult:
         belongs to `audio`.
     """
 
-    audio: FloatArray
-    spectral_convergences: FloatArray
+    audio: Float64Array
+    spectral_convergences: Float64Array
 
     def __post_init__(self) -> None:
         """

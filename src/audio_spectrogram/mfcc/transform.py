@@ -1,7 +1,8 @@
 import numpy as np
+from array_type import Float64Array
 from scipy.fft import dct
 
-from ..array_types import AudioArray, FloatArray
+from ..array_types import AudioArray
 from ..errors import InvalidParameterError, InvalidSpectrogramError
 from ..mel import MelSpectrogramTransform
 from ..representations import Cepstrogram, SpectralQuantity, Spectrogram
@@ -58,22 +59,22 @@ class MFCCTransform:
         return self._parameters
 
     @property
-    def lifter_weights(self) -> FloatArray:
+    def lifter_weights(self) -> Float64Array:
         """
         Return the factor each coefficient is multiplied by.
 
         Returns
         -------
-        FloatArray
+        Float64Array
             `coefficient_count` weights; all ones without liftering.
         """
-        coefficient_indices: FloatArray = np.arange(
+        coefficient_indices: Float64Array = np.arange(
             self._parameters.coefficient_count, dtype=np.float64
         )
         lifter: int | None = self._parameters.lifter
         if lifter is None:
             return np.ones_like(coefficient_indices)
-        weights: FloatArray = 1.0 + (lifter / 2.0) * np.sin(
+        weights: Float64Array = 1.0 + (lifter / 2.0) * np.sin(
             np.pi * (coefficient_indices + 1.0) / lifter
         )
         return weights
@@ -133,7 +134,7 @@ class MFCCTransform:
                 f"{coefficient_count} coefficients need at least as many mel bands, "
                 + f"got {log_mel.values.shape[-2]}"
             )
-        coefficients: FloatArray = np.asarray(
+        coefficients: Float64Array = np.asarray(
             dct(
                 log_mel.values,
                 type=2,
@@ -142,5 +143,5 @@ class MFCCTransform:
             ),
             dtype=np.float64,
         )[..., :coefficient_count, :]
-        liftered: FloatArray = coefficients * self.lifter_weights[:, np.newaxis]
+        liftered: Float64Array = coefficients * self.lifter_weights[:, np.newaxis]
         return Cepstrogram(liftered, log_mel.times)

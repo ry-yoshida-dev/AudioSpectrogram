@@ -6,9 +6,9 @@ from numpy.typing import NDArray
 from scipy.signal import ShortTimeFFT
 
 from audio_spectrogram import (
-    ComplexArray,
+    Complex128Array,
     ComplexSpectrogram,
-    FloatArray,
+    Float64Array,
     InvalidParameterError,
     InvalidSpectrogramError,
     NonInvertibleSTFTError,
@@ -55,7 +55,7 @@ def test_sine_peaks_at_its_frequency_bin(stft: ShortTimeFourierTransform, freque
 def test_sine_peak_magnitude_is_half_the_window_sum(stft: ShortTimeFourierTransform) -> None:
     magnitude: Spectrogram = stft.forward(sine(1000.0, 8000)).magnitude()
 
-    interior_peaks: FloatArray = magnitude.values[32, 5:-5]
+    interior_peaks: Float64Array = magnitude.values[32, 5:-5]
 
     np.testing.assert_allclose(interior_peaks, stft.window.sum() / 2, rtol=1e-6)
 
@@ -71,9 +71,9 @@ def test_frequencies_and_times_axes(stft: ShortTimeFourierTransform) -> None:
 
 
 def test_multichannel_matches_each_channel(
-    stft: ShortTimeFourierTransform, noise: FloatArray
+    stft: ShortTimeFourierTransform, noise: Float64Array
 ) -> None:
-    together: ComplexArray = stft.forward(noise).values
+    together: Complex128Array = stft.forward(noise).values
 
     assert together.shape[0] == 2
     for channel in range(2):
@@ -82,8 +82,8 @@ def test_multichannel_matches_each_channel(
         )
 
 
-def test_float32_audio_is_accepted(stft: ShortTimeFourierTransform, noise: FloatArray) -> None:
-    single: ComplexArray = stft.forward(noise.astype(np.float32)).values
+def test_float32_audio_is_accepted(stft: ShortTimeFourierTransform, noise: Float64Array) -> None:
+    single: Complex128Array = stft.forward(noise.astype(np.float32)).values
 
     np.testing.assert_allclose(
         single, stft.forward(noise.astype(np.float32).astype(np.float64)).values
@@ -93,7 +93,7 @@ def test_float32_audio_is_accepted(stft: ShortTimeFourierTransform, noise: Float
 @pytest.mark.parametrize("padding", CENTERED_PADDINGS)
 @pytest.mark.parametrize("framing", FRAMINGS)
 def test_forward_matches_scipy_short_time_fft(
-    noise: FloatArray, padding: SignalPadding, framing: tuple[int, int, int]
+    noise: Float64Array, padding: SignalPadding, framing: tuple[int, int, int]
 ) -> None:
     frame_length, hop_length, fft_size = framing
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
@@ -105,7 +105,7 @@ def test_forward_matches_scipy_short_time_fft(
 
     indices: range = stft.frame_indices(4000)
 
-    expected: ComplexArray = reference.stft(
+    expected: Complex128Array = reference.stft(
         noise, p0=indices.start, p1=indices.stop, padding=SCIPY_PADDING_NAMES[padding]
     )
 
@@ -118,7 +118,7 @@ def test_forward_matches_scipy_short_time_fft(
 @pytest.mark.parametrize("padding", CENTERED_PADDINGS)
 @pytest.mark.parametrize("framing", FRAMINGS)
 def test_round_trip_reconstructs_the_whole_signal(
-    noise: FloatArray,
+    noise: Float64Array,
     function: WindowFunction,
     padding: SignalPadding,
     framing: tuple[int, int, int],
@@ -130,37 +130,37 @@ def test_round_trip_reconstructs_the_whole_signal(
     if not stft.is_invertible:
         pytest.skip(f"{function.name} at hop {framing[1]} is not invertible")
 
-    reconstructed: FloatArray = stft.inverse(stft.forward(noise), 4000)
+    reconstructed: Float64Array = stft.inverse(stft.forward(noise), 4000)
 
     np.testing.assert_allclose(reconstructed, noise, atol=1e-9)
 
 
-def test_round_trip_of_mono_audio(stft: ShortTimeFourierTransform, noise: FloatArray) -> None:
-    reconstructed: FloatArray = stft.inverse(stft.forward(noise[0]), 4000)
+def test_round_trip_of_mono_audio(stft: ShortTimeFourierTransform, noise: Float64Array) -> None:
+    reconstructed: Float64Array = stft.inverse(stft.forward(noise[0]), 4000)
 
     assert reconstructed.shape == (4000,)
     np.testing.assert_allclose(reconstructed, noise[0], atol=1e-9)
 
 
-def test_inverse_matches_scipy_short_time_fft(noise: FloatArray) -> None:
+def test_inverse_matches_scipy_short_time_fft(noise: Float64Array) -> None:
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
         STFTParameters(400, 160, 512), SAMPLE_RATE
     )
     reference: ShortTimeFFT[np.float64, np.float64] = ShortTimeFFT(
         stft.window, 160, SAMPLE_RATE, mfft=512, phase_shift=None
     )
-    modified: ComplexArray = (
+    modified: Complex128Array = (
         stft.forward(noise).values * np.exp(1j * np.linspace(0, 3, 257))[:, np.newaxis]
     )
 
-    reconstructed: FloatArray = stft.inverse(
+    reconstructed: Float64Array = stft.inverse(
         ComplexSpectrogram(modified, stft.frequencies, stft.times(4000)), 4000
     )
 
     np.testing.assert_allclose(reconstructed, reference.istft(modified, k1=4000), atol=1e-9)
 
 
-def test_no_padding_keeps_frames_inside_the_signal(noise: FloatArray) -> None:
+def test_no_padding_keeps_frames_inside_the_signal(noise: Float64Array) -> None:
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
         STFTParameters(512, 128, 512, padding=SignalPadding.NONE), SAMPLE_RATE
     )
@@ -169,24 +169,24 @@ def test_no_padding_keeps_frames_inside_the_signal(noise: FloatArray) -> None:
 
     assert spectrum.values.shape[-1] == (4000 - 512) // 128 + 1
     np.testing.assert_allclose(spectrum.times[0], 256 / SAMPLE_RATE)
-    first_frame: ComplexArray = np.fft.rfft(noise[:, :512] * stft.window, axis=-1)
+    first_frame: Complex128Array = np.fft.rfft(noise[:, :512] * stft.window, axis=-1)
     np.testing.assert_allclose(spectrum.values[..., 0], first_frame, atol=1e-10)
 
 
-def test_no_padding_round_trip_is_exact_where_the_window_reaches(noise: FloatArray) -> None:
+def test_no_padding_round_trip_is_exact_where_the_window_reaches(noise: Float64Array) -> None:
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
         STFTParameters(512, 128, 512, padding=SignalPadding.NONE), SAMPLE_RATE
     )
     covered_end: int = 512 + 128 * ((4000 - 512) // 128)
 
-    reconstructed: FloatArray = stft.inverse(stft.forward(noise), 4000)
+    reconstructed: Float64Array = stft.inverse(stft.forward(noise), 4000)
 
     np.testing.assert_allclose(reconstructed[:, 1:covered_end], noise[:, 1:covered_end], atol=1e-8)
     np.testing.assert_array_equal(reconstructed[:, 0], 0.0)
     np.testing.assert_array_equal(reconstructed[:, covered_end:], 0.0)
 
 
-def test_inverse_rejects_a_non_invertible_framing(noise: FloatArray) -> None:
+def test_inverse_rejects_a_non_invertible_framing(noise: Float64Array) -> None:
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
         STFTParameters(512, 512, 512), SAMPLE_RATE
     )
@@ -198,7 +198,7 @@ def test_inverse_rejects_a_non_invertible_framing(noise: FloatArray) -> None:
 
 
 def test_inverse_rejects_a_mismatched_frame_count(
-    stft: ShortTimeFourierTransform, noise: FloatArray
+    stft: ShortTimeFourierTransform, noise: Float64Array
 ) -> None:
     spectrum: ComplexSpectrogram = stft.forward(noise)
 
@@ -206,7 +206,7 @@ def test_inverse_rejects_a_mismatched_frame_count(
         stft.inverse(spectrum, 3000)
 
 
-def test_inverse_rejects_a_foreign_frequency_axis(noise: FloatArray) -> None:
+def test_inverse_rejects_a_foreign_frequency_axis(noise: Float64Array) -> None:
     spectrum: ComplexSpectrogram = ShortTimeFourierTransform(
         STFTParameters(512, 128, 512), 8000.0
     ).forward(noise)
@@ -252,7 +252,7 @@ def test_centered_padding_handles_clips_shorter_than_a_frame(
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
         STFTParameters(512, 128, 512, padding=padding), SAMPLE_RATE
     )
-    audio: FloatArray = np.random.default_rng(2).standard_normal((2, sample_count))
+    audio: Float64Array = np.random.default_rng(2).standard_normal((2, sample_count))
 
     spectrum: ComplexSpectrogram = stft.forward(audio)
 
@@ -283,7 +283,7 @@ def test_centered_frames_are_exactly_those_whose_window_overlaps_the_signal(
 
 @pytest.mark.parametrize(("frame_length", "hop_length"), [(400, 160), (400, 100), (301, 128)])
 def test_no_padding_starts_the_first_frame_on_the_first_sample(
-    frame_length: int, hop_length: int, noise: FloatArray
+    frame_length: int, hop_length: int, noise: Float64Array
 ) -> None:
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
         STFTParameters(frame_length, hop_length, 512, padding=SignalPadding.NONE), SAMPLE_RATE
@@ -292,37 +292,39 @@ def test_no_padding_starts_the_first_frame_on_the_first_sample(
     spectrum: ComplexSpectrogram = stft.forward(noise)
 
     assert stft.frame_indices(4000) == range(0, (4000 - frame_length) // hop_length + 1)
-    expected_times: FloatArray = (
+    expected_times: Float64Array = (
         np.arange(spectrum.values.shape[-1], dtype=np.float64) * hop_length + frame_length // 2
     ) / SAMPLE_RATE
     np.testing.assert_allclose(spectrum.times, expected_times)
-    first_frame: ComplexArray = np.fft.rfft(noise[:, :frame_length] * stft.window, n=512, axis=-1)
+    first_frame: Complex128Array = np.fft.rfft(
+        noise[:, :frame_length] * stft.window, n=512, axis=-1
+    )
     np.testing.assert_allclose(spectrum.values[..., 0], first_frame, atol=1e-10)
 
 
 @pytest.mark.parametrize(("frame_length", "hop_length"), [(400, 160), (301, 128)])
 def test_no_padding_accepts_a_signal_of_exactly_one_frame(
-    frame_length: int, hop_length: int, noise: FloatArray
+    frame_length: int, hop_length: int, noise: Float64Array
 ) -> None:
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
         STFTParameters(frame_length, hop_length, 512, padding=SignalPadding.NONE), SAMPLE_RATE
     )
-    audio: FloatArray = noise[0, :frame_length]
+    audio: Float64Array = noise[0, :frame_length]
 
     spectrum: ComplexSpectrogram = stft.forward(audio)
-    reconstructed: FloatArray = stft.inverse(spectrum, frame_length)
+    reconstructed: Float64Array = stft.inverse(spectrum, frame_length)
 
     assert stft.minimum_sample_count == frame_length
     assert spectrum.values.shape[-1] == 1
     np.testing.assert_allclose(reconstructed[1:], audio[1:], atol=1e-9)
 
 
-def test_no_padding_round_trip_covers_the_leading_samples(noise: FloatArray) -> None:
+def test_no_padding_round_trip_covers_the_leading_samples(noise: Float64Array) -> None:
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
         STFTParameters(400, 160, 512, padding=SignalPadding.NONE), SAMPLE_RATE
     )
 
-    reconstructed: FloatArray = stft.inverse(stft.forward(noise), 4000)
+    reconstructed: Float64Array = stft.inverse(stft.forward(noise), 4000)
 
     # A periodic Hann window is zero only on its first sample.
     np.testing.assert_allclose(reconstructed[:, 1:400], noise[:, 1:400], atol=1e-9)

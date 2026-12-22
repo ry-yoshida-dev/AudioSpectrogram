@@ -1,12 +1,13 @@
 """Validation of the audio arrays the transforms accept."""
 
 import numpy as np
+from array_type import Float64Array
 
-from .array_types import AudioArray, FloatArray
+from .array_types import AudioArray
 from .errors import InvalidAudioError
 
 
-def as_audio_samples(audio: AudioArray, minimum_sample_count: int) -> FloatArray:
+def as_audio_samples(audio: AudioArray, minimum_sample_count: int) -> Float64Array:
     """
     Validate ``audio`` and return it as float64 with samples along the last axis.
 
@@ -19,7 +20,7 @@ def as_audio_samples(audio: AudioArray, minimum_sample_count: int) -> FloatArray
 
     Returns
     -------
-    FloatArray
+    Float64Array
         ``audio`` as float64, with the same shape.
 
     Raises
@@ -41,7 +42,7 @@ def as_audio_samples(audio: AudioArray, minimum_sample_count: int) -> FloatArray
         raise InvalidAudioError(
             f"audio must have at least {minimum_sample_count} samples, got {audio.shape[-1]}"
         )
-    samples: FloatArray = audio.astype(np.float64, copy=False)
+    samples: Float64Array = audio.astype(np.float64, copy=False)
     if not np.isfinite(samples).all():
         raise InvalidAudioError("audio must contain only finite values")
     return samples

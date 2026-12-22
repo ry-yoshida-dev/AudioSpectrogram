@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Float64Array
 
-from ...array_types import FloatArray
 from ...errors import InvalidParameterError
 from ..window import Window
 
@@ -14,11 +14,11 @@ class CustomWindow(Window):
 
     Attributes
     ----------
-    values : FloatArray
+    values : Float64Array
         1-D window values; their length must equal the STFT frame length.
     """
 
-    values: FloatArray
+    values: Float64Array
 
     def __post_init__(self) -> None:
         """
@@ -40,7 +40,7 @@ class CustomWindow(Window):
         if not np.any(self.values != 0):
             raise InvalidParameterError("values must not be all zero")
 
-    def samples(self, length: int) -> FloatArray:
+    def samples(self, length: int) -> Float64Array:
         """
         Return the window values.
 
@@ -51,7 +51,7 @@ class CustomWindow(Window):
 
         Returns
         -------
-        FloatArray
+        Float64Array
             A copy of `values`.
 
         Raises

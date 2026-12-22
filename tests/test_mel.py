@@ -7,7 +7,7 @@ from numpy.typing import NDArray
 
 from audio_spectrogram import (
     DecibelScale,
-    FloatArray,
+    Float64Array,
     InvalidParameterError,
     InvalidSpectrogramError,
     MelFilterbank,
@@ -29,24 +29,24 @@ LIBROSA_NORMS: dict[MelNormalization, Literal["slaney"] | None] = {
 
 
 def test_htk_scale_known_values() -> None:
-    mels: FloatArray = MelScale.HTK.hz_to_mel(np.array([0.0, 700.0, 1000.0]))
+    mels: Float64Array = MelScale.HTK.hz_to_mel(np.array([0.0, 700.0, 1000.0]))
 
     np.testing.assert_allclose(mels, [0.0, 2595 * np.log10(2), 1000.0], atol=0.1)
 
 
 def test_slaney_scale_is_linear_below_one_kilohertz() -> None:
-    mels: FloatArray = MelScale.SLANEY.hz_to_mel(np.array([0.0, 200.0, 1000.0, 6400.0]))
+    mels: Float64Array = MelScale.SLANEY.hz_to_mel(np.array([0.0, 200.0, 1000.0, 6400.0]))
 
     np.testing.assert_allclose(mels, [0.0, 3.0, 15.0, 42.0])
 
 
 @pytest.mark.parametrize("scale", list(MelScale))
 def test_scale_matches_librosa_and_round_trips(scale: MelScale) -> None:
-    frequencies: FloatArray = np.linspace(0.0, 22050.0, 200)
+    frequencies: Float64Array = np.linspace(0.0, 22050.0, 200)
 
-    mels: FloatArray = scale.hz_to_mel(frequencies)
+    mels: Float64Array = scale.hz_to_mel(frequencies)
 
-    expected: FloatArray = librosa.hz_to_mel(frequencies, htk=scale is MelScale.HTK)
+    expected: Float64Array = librosa.hz_to_mel(frequencies, htk=scale is MelScale.HTK)
     np.testing.assert_allclose(mels, expected, rtol=1e-12)
     np.testing.assert_allclose(scale.mel_to_hz(mels), frequencies, atol=1e-9)
 
@@ -60,7 +60,7 @@ def test_filterbank_matches_librosa(scale: MelScale, normalization: MelNormaliza
 
     filterbank: MelFilterbank = MelFilterbank.build(parameters, SAMPLE_RATE, 1024)
 
-    expected: FloatArray = librosa.filters.mel(
+    expected: Float64Array = librosa.filters.mel(
         sr=SAMPLE_RATE,
         n_fft=1024,
         n_mels=40,
@@ -84,8 +84,8 @@ def test_peak_filters_are_triangles_that_partition_unity(scale: MelScale) -> Non
         SAMPLE_RATE,
         2048,
     )
-    frequencies: FloatArray = filterbank.input_frequencies
-    centers: FloatArray = filterbank.center_frequencies
+    frequencies: Float64Array = filterbank.input_frequencies
+    centers: Float64Array = filterbank.center_frequencies
 
     assert filterbank.weights.shape == (40, 1025)
     assert np.all(filterbank.weights >= 0)
@@ -106,7 +106,7 @@ def test_area_filters_have_unit_area(scale: MelScale) -> None:
         16384,
     )
 
-    areas: FloatArray = np.asarray(
+    areas: Float64Array = np.asarray(
         np.trapezoid(filterbank.weights, filterbank.input_frequencies, axis=1)
     )
 
@@ -114,7 +114,7 @@ def test_area_filters_have_unit_area(scale: MelScale) -> None:
 
 
 def test_mel_spectrogram_matches_librosa(
-    stft: ShortTimeFourierTransform, noise: FloatArray
+    stft: ShortTimeFourierTransform, noise: Float64Array
 ) -> None:
     transform: MelSpectrogramTransform = MelSpectrogramTransform.from_parameters(
         stft, MelFilterbankParameters(64)
@@ -122,7 +122,7 @@ def test_mel_spectrogram_matches_librosa(
 
     mel: Spectrogram = transform.compute(noise)
 
-    expected: FloatArray = librosa.feature.melspectrogram(
+    expected: Float64Array = librosa.feature.melspectrogram(
         y=noise, sr=SAMPLE_RATE, n_fft=512, hop_length=128, n_mels=64, pad_mode="constant"
     )
     # librosa keeps frames 0 to sample_count // hop_length; the STFT starts at frame -1.
@@ -136,20 +136,20 @@ def test_mel_spectrogram_matches_librosa(
     np.testing.assert_array_equal(mel.times, stft.times(4000))
 
 
-def test_magnitude_mel_spectrogram(stft: ShortTimeFourierTransform, noise: FloatArray) -> None:
+def test_magnitude_mel_spectrogram(stft: ShortTimeFourierTransform, noise: Float64Array) -> None:
     transform: MelSpectrogramTransform = MelSpectrogramTransform.from_parameters(
         stft, MelFilterbankParameters(32), SpectralQuantity.MAGNITUDE
     )
 
     mel: Spectrogram = transform.compute(noise)
 
-    expected: FloatArray = transform.filterbank.weights @ np.abs(stft.forward(noise).values)
+    expected: Float64Array = transform.filterbank.weights @ np.abs(stft.forward(noise).values)
     np.testing.assert_allclose(mel.values, expected)
     assert mel.quantity is SpectralQuantity.MAGNITUDE
 
 
 def test_log_mel_is_the_decibel_mel_spectrogram(
-    stft: ShortTimeFourierTransform, noise: FloatArray
+    stft: ShortTimeFourierTransform, noise: Float64Array
 ) -> None:
     transform: MelSpectrogramTransform = MelSpectrogramTransform.from_parameters(
         stft, MelFilterbankParameters(32)
@@ -207,7 +207,7 @@ def test_parameters_reject_invalid_values(
         MelFilterbankParameters(band_count, minimum_frequency, maximum_frequency)
 
 
-def test_apply_rejects_decibels(stft: ShortTimeFourierTransform, noise: FloatArray) -> None:
+def test_apply_rejects_decibels(stft: ShortTimeFourierTransform, noise: Float64Array) -> None:
     filterbank: MelFilterbank = MelFilterbank.build(MelFilterbankParameters(40), SAMPLE_RATE, 512)
     levels: Spectrogram = stft.forward(noise).power().to_decibels(DecibelScale())
 
@@ -216,7 +216,7 @@ def test_apply_rejects_decibels(stft: ShortTimeFourierTransform, noise: FloatArr
 
 
 def test_apply_rejects_a_foreign_frequency_axis(
-    stft: ShortTimeFourierTransform, noise: FloatArray
+    stft: ShortTimeFourierTransform, noise: Float64Array
 ) -> None:
     filterbank: MelFilterbank = MelFilterbank.build(MelFilterbankParameters(40), SAMPLE_RATE, 1024)
 
@@ -255,7 +255,7 @@ def test_from_frequencies_equals_build_on_fft_bins() -> None:
 
 
 def test_from_frequencies_accepts_an_uneven_axis_up_to_its_top() -> None:
-    frequencies: FloatArray = np.geomspace(20.0, 12000.0, 400)
+    frequencies: Float64Array = np.geomspace(20.0, 12000.0, 400)
 
     filterbank: MelFilterbank = MelFilterbank.from_frequencies(
         MelFilterbankParameters(24, minimum_frequency=20.0), frequencies
@@ -275,13 +275,13 @@ def test_from_frequencies_accepts_an_uneven_axis_up_to_its_top() -> None:
         pytest.param(np.array([[0.0, 1.0]]), id="two dimensions"),
     ],
 )
-def test_from_frequencies_rejects_an_invalid_axis(frequencies: FloatArray) -> None:
+def test_from_frequencies_rejects_an_invalid_axis(frequencies: Float64Array) -> None:
     with pytest.raises(InvalidParameterError, match="input_frequencies"):
         MelFilterbank.from_frequencies(MelFilterbankParameters(4), frequencies)
 
 
 def test_transform_accepts_a_prebuilt_filterbank(
-    stft: ShortTimeFourierTransform, noise: FloatArray
+    stft: ShortTimeFourierTransform, noise: Float64Array
 ) -> None:
     filterbank: MelFilterbank = MelFilterbank.build(
         MelFilterbankParameters(40, scale=MelScale.HTK), SAMPLE_RATE, 512
@@ -312,7 +312,7 @@ def test_transform_rejects_a_filterbank_for_other_frequencies(
     ],
 )
 def test_filterbank_rejects_invalid_fields(
-    weights: FloatArray, center_frequencies: FloatArray, message: str
+    weights: Float64Array, center_frequencies: Float64Array, message: str
 ) -> None:
     with pytest.raises(InvalidParameterError, match=message):
         MelFilterbank(weights, np.array([0.0, 100.0, 200.0]), center_frequencies)

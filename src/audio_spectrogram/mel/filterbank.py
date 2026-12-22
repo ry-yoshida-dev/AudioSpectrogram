@@ -3,9 +3,9 @@ from dataclasses import dataclass
 from typing import Self
 
 import numpy as np
+from array_type import Float64Array
 from numpy.typing import NDArray
 
-from ..array_types import FloatArray
 from ..errors import InvalidParameterError, InvalidSpectrogramError
 from ..representations import SpectralQuantity, Spectrogram
 from ..representations.axes import is_same_axis
@@ -24,17 +24,17 @@ class MelFilterbank:
 
     Attributes
     ----------
-    weights : FloatArray
+    weights : Float64Array
         Filter weights shaped ``(bands, input frequencies)``.
-    input_frequencies : FloatArray
+    input_frequencies : Float64Array
         Frequencies in Hz of the bins the filterbank applies to.
-    center_frequencies : FloatArray
+    center_frequencies : Float64Array
         Center frequency of each band in Hz; the frequency axis of the output.
     """
 
-    weights: FloatArray
-    input_frequencies: FloatArray
-    center_frequencies: FloatArray
+    weights: Float64Array
+    input_frequencies: Float64Array
+    center_frequencies: Float64Array
 
     def __post_init__(self) -> None:
         """
@@ -114,12 +114,12 @@ class MelFilterbank:
                 f"the frequency range {parameters.minimum_frequency}-{maximum_frequency} Hz "
                 + f"exceeds the Nyquist frequency {nyquist} Hz"
             )
-        input_frequencies: FloatArray = np.fft.rfftfreq(fft_size, d=1.0 / sample_rate)
+        input_frequencies: Float64Array = np.fft.rfftfreq(fft_size, d=1.0 / sample_rate)
         return cls._triangular(parameters, input_frequencies, maximum_frequency)
 
     @classmethod
     def from_frequencies(
-        cls, parameters: MelFilterbankParameters, input_frequencies: FloatArray
+        cls, parameters: MelFilterbankParameters, input_frequencies: Float64Array
     ) -> Self:
         """
         Build the filterbank for an arbitrary frequency axis.
@@ -132,7 +132,7 @@ class MelFilterbank:
         parameters : MelFilterbankParameters
             Band count, frequency range, scale and normalization; an unset
             maximum frequency means the highest input frequency.
-        input_frequencies : FloatArray
+        input_frequencies : Float64Array
             1-D, finite, non-negative and strictly increasing frequencies in Hz
             of the bins the filterbank applies to.
 
@@ -162,7 +162,7 @@ class MelFilterbank:
         return cls._triangular(parameters, input_frequencies.copy(), maximum_frequency)
 
     @staticmethod
-    def _validate_input_frequencies(input_frequencies: FloatArray) -> None:
+    def _validate_input_frequencies(input_frequencies: Float64Array) -> None:
         if (
             input_frequencies.dtype != np.float64
             or input_frequencies.ndim != 1
@@ -180,20 +180,20 @@ class MelFilterbank:
     def _triangular(
         cls,
         parameters: MelFilterbankParameters,
-        input_frequencies: FloatArray,
+        input_frequencies: Float64Array,
         maximum_frequency: float,
     ) -> Self:
-        edge_mels: FloatArray = np.linspace(
+        edge_mels: Float64Array = np.linspace(
             parameters.scale.hz_to_mel(np.array(parameters.minimum_frequency)),
             parameters.scale.hz_to_mel(np.array(maximum_frequency)),
             parameters.band_count + 2,
         )
-        edges: FloatArray = parameters.scale.mel_to_hz(edge_mels)
-        widths: FloatArray = np.diff(edges)
-        offsets: FloatArray = edges[:, np.newaxis] - input_frequencies[np.newaxis, :]
-        rising: FloatArray = -offsets[:-2] / widths[:-1, np.newaxis]
-        falling: FloatArray = offsets[2:] / widths[1:, np.newaxis]
-        weights: FloatArray = np.maximum(0.0, np.minimum(rising, falling))
+        edges: Float64Array = parameters.scale.mel_to_hz(edge_mels)
+        widths: Float64Array = np.diff(edges)
+        offsets: Float64Array = edges[:, np.newaxis] - input_frequencies[np.newaxis, :]
+        rising: Float64Array = -offsets[:-2] / widths[:-1, np.newaxis]
+        falling: Float64Array = offsets[2:] / widths[1:, np.newaxis]
+        weights: Float64Array = np.maximum(0.0, np.minimum(rising, falling))
         match parameters.normalization:
             case MelNormalization.PEAK:
                 pass
@@ -254,7 +254,7 @@ class MelFilterbank:
                 "the frequency axis does not match the filterbank's "
                 + f"{self.input_frequencies.size} input frequencies"
             )
-        values: FloatArray = self.weights @ spectrogram.values
+        values: Float64Array = self.weights @ spectrogram.values
         return Spectrogram(
             values, self.center_frequencies.copy(), spectrogram.times, spectrogram.quantity
         )

@@ -1,8 +1,8 @@
 """Validation and comparison of the frequency and time axes the representations carry."""
 
 import numpy as np
+from array_type import Float64Array
 
-from ..array_types import FloatArray
 from ..errors import InvalidSpectrogramError
 
 
@@ -28,13 +28,13 @@ def validate_values_shape(shape: tuple[int, ...], name: str) -> None:
         )
 
 
-def validate_axis(axis: FloatArray, length: int, name: str) -> None:
+def validate_axis(axis: Float64Array, length: int, name: str) -> None:
     """
     Check that ``axis`` is a 1-D, finite, strictly increasing float64 array of ``length``.
 
     Parameters
     ----------
-    axis : FloatArray
+    axis : Float64Array
         Frequencies in Hz or times in seconds.
     length : int
         Size of the values along the matching axis.
@@ -59,15 +59,15 @@ def validate_axis(axis: FloatArray, length: int, name: str) -> None:
         raise InvalidSpectrogramError(f"{name} must be strictly increasing")
 
 
-def is_same_axis(first: FloatArray, second: FloatArray) -> bool:
+def is_same_axis(first: Float64Array, second: Float64Array) -> bool:
     """
     Return whether two frequency or time axes are equal up to rounding.
 
     Parameters
     ----------
-    first : FloatArray
+    first : Float64Array
         One axis.
-    second : FloatArray
+    second : Float64Array
         The other axis.
 
     Returns

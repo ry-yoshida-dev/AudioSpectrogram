@@ -3,10 +3,10 @@ import pytest
 from scipy.signal import ShortTimeFFT
 
 from audio_spectrogram import (
-    ComplexArray,
+    Complex128Array,
     ComplexSpectrogram,
     CustomWindow,
-    FloatArray,
+    Float64Array,
     InvalidParameterError,
     PhaseReference,
     ShortTimeFourierTransform,
@@ -44,7 +44,7 @@ def test_magnitude_scaling_gives_half_the_sine_amplitude() -> None:
     [(PhaseReference.FRAME_START, None), (PhaseReference.FRAME_CENTER, 0)],
 )
 def test_scaling_and_phase_reference_match_scipy(
-    noise: FloatArray,
+    noise: Float64Array,
     scaling: SpectrumScaling,
     scipy_scaling: str,
     phase_reference: PhaseReference,
@@ -64,7 +64,7 @@ def test_scaling_and_phase_reference_match_scipy(
     )
     indices: range = stft.frame_indices(4000)
 
-    expected: ComplexArray = reference.stft(noise, p0=indices.start, p1=indices.stop)
+    expected: Complex128Array = reference.stft(noise, p0=indices.start, p1=indices.stop)
 
     np.testing.assert_allclose(stft.forward(noise).values, expected, atol=1e-12)
 
@@ -72,7 +72,7 @@ def test_scaling_and_phase_reference_match_scipy(
 @pytest.mark.parametrize("scaling", list(SpectrumScaling))
 @pytest.mark.parametrize("phase_reference", list(PhaseReference))
 def test_round_trip_with_every_scaling_and_phase_reference(
-    noise: FloatArray, scaling: SpectrumScaling, phase_reference: PhaseReference
+    noise: Float64Array, scaling: SpectrumScaling, phase_reference: PhaseReference
 ) -> None:
     parameters: STFTParameters = STFTParameters(
         512, 128, 1024, scaling=scaling, phase_reference=phase_reference
@@ -83,7 +83,7 @@ def test_round_trip_with_every_scaling_and_phase_reference(
 
 
 def test_frame_center_phase_of_a_sine_does_not_depend_on_the_frame_length() -> None:
-    audio: FloatArray = np.cos(2 * np.pi * 1000.0 * np.arange(8000) / SAMPLE_RATE)
+    audio: Float64Array = np.cos(2 * np.pi * 1000.0 * np.arange(8000) / SAMPLE_RATE)
     phases: list[float] = []
     for frame_length in (256, 512, 1024):
         stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
@@ -108,7 +108,7 @@ def test_magnitude_scaling_rejects_a_window_summing_to_zero() -> None:
         ShortTimeFourierTransform(parameters, SAMPLE_RATE)
 
 
-def test_raise_policy_rejects_uncovered_samples(noise: FloatArray) -> None:
+def test_raise_policy_rejects_uncovered_samples(noise: Float64Array) -> None:
     parameters: STFTParameters = STFTParameters(
         512,
         128,
@@ -123,7 +123,7 @@ def test_raise_policy_rejects_uncovered_samples(noise: FloatArray) -> None:
         stft.inverse(spectrum, 4000)
 
 
-def test_raise_policy_accepts_a_fully_covered_signal(noise: FloatArray) -> None:
+def test_raise_policy_accepts_a_fully_covered_signal(noise: Float64Array) -> None:
     # Rectangular frames that start on sample 0 and end on the last sample cover every sample.
     parameters: STFTParameters = STFTParameters(
         400,
@@ -134,12 +134,12 @@ def test_raise_policy_accepts_a_fully_covered_signal(noise: FloatArray) -> None:
         uncovered_sample_policy=UncoveredSamplePolicy.RAISE,
     )
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(parameters, SAMPLE_RATE)
-    audio: FloatArray = noise[:, :4000]
+    audio: Float64Array = noise[:, :4000]
 
     np.testing.assert_allclose(stft.inverse(stft.forward(audio), 4000), audio, atol=1e-9)
 
 
-def test_raise_policy_is_silent_under_centered_padding(noise: FloatArray) -> None:
+def test_raise_policy_is_silent_under_centered_padding(noise: Float64Array) -> None:
     parameters: STFTParameters = STFTParameters(
         512, 128, 512, uncovered_sample_policy=UncoveredSamplePolicy.RAISE
     )
