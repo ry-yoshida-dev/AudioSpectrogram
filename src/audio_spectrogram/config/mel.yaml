@@ -1,0 +1,8 @@
+filterbank:
+  band_count: 128
+  minimum_frequency: 0.0
+  maximum_frequency: null
+  scale: slaney
+  normalization: area
+  is_empty_band_allowed: false
+quantity: power

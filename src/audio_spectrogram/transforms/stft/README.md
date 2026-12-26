@@ -12,8 +12,8 @@ and overlap-add run on all frames at once, and under centered padding results eq
 | Component | Description |
 |-----------|-------------|
 | [transform.py](transform.py) | `ShortTimeFourierTransform`: forward and inverse STFT at a sample rate |
-| [parameters.py](parameters.py) | `STFTParameters`: frame length, hop, FFT size and the options below |
-| [windowing/](windowing/README.md) | `Window` and its standard, Kaiser, Gaussian, Tukey and custom implementations |
+| [parameters.py](parameters.py) | `STFTParameters`: frame length, hop, FFT size, window config and the options below |
+| [windowing/](windowing/README.md) | `Window`, its standard, Kaiser, Gaussian, Tukey and custom implementations, and `WindowConfig` naming one by method |
 | [signal_padding.py](signal_padding.py) | `SignalPadding`: frames inside the signal only, or centered with zero, edge, reflect or odd-reflect padding |
 | [spectrum_scaling.py](spectrum_scaling.py) | `SpectrumScaling`: plain FFT, magnitude-calibrated or power spectral density |
 | [phase_reference.py](phase_reference.py) | `PhaseReference`: phase relative to the frame start or the frame center |

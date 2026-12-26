@@ -8,7 +8,8 @@ from ...representations import ComplexSpectrogram, SpectralQuantity, Spectrogram
 from ...representations.axis import Axis
 from ..decibel import DecibelScale
 from ..stft import ShortTimeFourierTransform
-from .filterbank import MelFilterbank, MelFilterbankParameters
+from .filterbank import MelFilterbank
+from .parameters import MelSpectrogramParameters
 
 
 class MelSpectrogramTransform:
@@ -65,10 +66,7 @@ class MelSpectrogramTransform:
 
     @classmethod
     def from_parameters(
-        cls,
-        stft: ShortTimeFourierTransform,
-        filterbank_parameters: MelFilterbankParameters,
-        quantity: SpectralQuantity = SpectralQuantity.POWER,
+        cls, stft: ShortTimeFourierTransform, parameters: MelSpectrogramParameters
     ) -> Self:
         """
         Create the transform with a filterbank built for the STFT.
@@ -77,10 +75,8 @@ class MelSpectrogramTransform:
         ----------
         stft : ShortTimeFourierTransform
             Transform that produces the linear-frequency spectrogram.
-        filterbank_parameters : MelFilterbankParameters
-            Layout of the mel filters.
-        quantity : SpectralQuantity
-            ``MAGNITUDE`` or ``POWER``: what the filters are applied to.
+        parameters : MelSpectrogramParameters
+            Layout of the mel filters and the quantity they are applied to.
 
         Returns
         -------
@@ -89,14 +85,17 @@ class MelSpectrogramTransform:
 
         Raises
         ------
+        TypeError
+            If `parameters` is not `MelSpectrogramParameters`.
         InvalidParameterError
-            If `quantity` is neither magnitude nor power, or the filterbank
-            cannot be built for the STFT's sample rate and FFT size.
+            If the filterbank cannot be built for the STFT's sample rate and FFT
+            size.
         """
+        ParameterValidator.require_instances(MelSpectrogramParameters, parameters=parameters)
         filterbank: MelFilterbank = MelFilterbank.build(
-            filterbank_parameters, stft.sample_rate, stft.parameters.fft_size
+            parameters.filterbank, stft.sample_rate, stft.parameters.fft_size
         )
-        return cls(stft, filterbank, quantity)
+        return cls(stft, filterbank, parameters.quantity)
 
     @property
     def stft(self) -> ShortTimeFourierTransform:

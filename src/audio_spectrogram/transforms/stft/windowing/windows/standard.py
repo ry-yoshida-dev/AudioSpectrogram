@@ -6,11 +6,12 @@ from parameter_validator import ParameterValidator
 from scipy.signal import get_window
 
 from ..function import WindowFunction
+from ..method import WindowMethod
 from ..window import Window
 
 
 @dataclass(frozen=True)
-class StandardWindow(Window):
+class StandardWindow(Window, method=WindowMethod.STANDARD):
     """
     Window of a shape that needs no parameter, such as Hann or Hamming.
 

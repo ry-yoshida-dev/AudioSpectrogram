@@ -2,23 +2,26 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 
 from .....errors import InvalidParameterError
+from ..method import WindowMethod
 from ..window import Window
 
 
-@dataclass(frozen=True, eq=False)
-class CustomWindow(Window):
+@dataclass(frozen=True)
+class CustomWindow(Window, method=WindowMethod.CUSTOM):
     """
     Window given as explicit sample values.
 
     Attributes
     ----------
-    values : Float64Array
-        1-D window values; their length must equal the STFT frame length.
+    values : tuple[float, ...]
+        Window value of each sample, in order; their count must equal the STFT frame
+        length. Pass a NumPy window as ``tuple(window.tolist())``.
     """
 
-    values: Float64Array
+    values: tuple[float, ...]
 
     def __post_init__(self) -> None:
         """
@@ -26,19 +29,19 @@ class CustomWindow(Window):
 
         Raises
         ------
+        TypeError
+            If `values` is not a tuple of real numbers.
+        ValueError
+            If a value is NaN or infinite.
         InvalidParameterError
-            If the values are not 1-D float64, contain NaN or infinity, or are
-            all zero.
+            If there are no values or all are zero.
         """
-        if self.values.dtype != np.float64 or self.values.ndim != 1:
-            raise InvalidParameterError(
-                f"values must be 1-D float64, got dtype {self.values.dtype} "
-                + f"and shape {self.values.shape}"
-            )
-        if not np.isfinite(self.values).all():
-            raise InvalidParameterError("values must contain only finite values")
-        if not np.any(self.values != 0):
-            raise InvalidParameterError("values must not be all zero")
+        ParameterValidator.require_instances(tuple, values=self.values)
+        ParameterValidator.require_finite_numbers(
+            **{f"values[{index}]": value for index, value in enumerate(self.values)}
+        )
+        if not any(value != 0 for value in self.values):
+            raise InvalidParameterError("values must not be empty or all zero")
 
     def samples(self, length: int) -> Float64Array:
         """
@@ -52,15 +55,15 @@ class CustomWindow(Window):
         Returns
         -------
         Float64Array
-            A copy of `values`.
+            `values` as a float64 array.
 
         Raises
         ------
         InvalidParameterError
             If ``length`` differs from the number of values.
         """
-        if length != self.values.size:
+        if length != len(self.values):
             raise InvalidParameterError(
-                f"the custom window has {self.values.size} samples, but {length} are needed"
+                f"the custom window has {len(self.values)} samples, but {length} are needed"
             )
-        return self.values.copy()
+        return np.array(self.values, dtype=np.float64)

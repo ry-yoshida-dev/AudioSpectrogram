@@ -13,7 +13,9 @@ from .windowing import (
     StandardWindow,
     TukeyWindow,
     Window,
+    WindowConfig,
     WindowFunction,
+    WindowMethod,
 )
 
 __all__ = [
@@ -29,5 +31,7 @@ __all__ = [
     "TukeyWindow",
     "UncoveredSamplePolicy",
     "Window",
+    "WindowConfig",
     "WindowFunction",
+    "WindowMethod",
 ]

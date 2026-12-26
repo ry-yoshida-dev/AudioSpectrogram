@@ -62,7 +62,7 @@ class ShortTimeFourierTransform:
             raise InvalidParameterError(f"sample_rate must be positive, got {sample_rate}")
         self._parameters: STFTParameters = parameters
         self._sample_rate: float = float(sample_rate)
-        self._window: Float64Array = parameters.window.samples(parameters.frame_length)
+        self._window: Float64Array = parameters.build_window().samples(parameters.frame_length)
         nonzero_indices: NDArray[np.intp] = np.flatnonzero(self._window)
         self._first_nonzero: int = int(nonzero_indices[0])
         self._last_nonzero: int = int(nonzero_indices[-1])
@@ -316,7 +316,7 @@ class ShortTimeFourierTransform:
         """
         if not self._is_invertible:
             raise NonInvertibleSTFTError(
-                f"a {type(self._parameters.window).__name__} of "
+                f"a {self._parameters.window.method.value} window of "
                 + f"{self._parameters.frame_length} samples with hop_length "
                 + f"{self._parameters.hop_length} is not invertible"
             )

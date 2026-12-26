@@ -7,6 +7,7 @@ from .mel import (
     MelFilterbankParameters,
     MelNormalization,
     MelScale,
+    MelSpectrogramParameters,
     MelSpectrogramTransform,
 )
 from .mfcc import MFCCParameters, MFCCTransform
@@ -23,7 +24,9 @@ from .stft import (
     TukeyWindow,
     UncoveredSamplePolicy,
     Window,
+    WindowConfig,
     WindowFunction,
+    WindowMethod,
 )
 
 __all__ = [
@@ -43,6 +46,7 @@ __all__ = [
     "MelFilterbankParameters",
     "MelNormalization",
     "MelScale",
+    "MelSpectrogramParameters",
     "MelSpectrogramTransform",
     "PhaseReference",
     "STFTParameters",
@@ -53,5 +57,7 @@ __all__ = [
     "TukeyWindow",
     "UncoveredSamplePolicy",
     "Window",
+    "WindowConfig",
     "WindowFunction",
+    "WindowMethod",
 ]

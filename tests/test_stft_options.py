@@ -17,6 +17,7 @@ from audio_spectrogram import (
     TukeyWindow,
     UncoveredSamplePolicy,
     UncoveredSamplesError,
+    WindowConfig,
 )
 
 from .conftest import SAMPLE_RATE, sine
@@ -101,7 +102,7 @@ def test_frame_center_phase_of_a_sine_does_not_depend_on_the_frame_length() -> N
 
 
 def test_magnitude_scaling_rejects_a_window_summing_to_zero() -> None:
-    window: CustomWindow = CustomWindow(np.array([1.0, -1.0, 1.0, -1.0]))
+    window: WindowConfig = WindowConfig.from_window(CustomWindow((1.0, -1.0, 1.0, -1.0)))
     parameters: STFTParameters = STFTParameters(4, 1, 4, window, scaling=SpectrumScaling.MAGNITUDE)
 
     with pytest.raises(InvalidParameterError, match="window sum"):
@@ -129,7 +130,7 @@ def test_raise_policy_accepts_a_fully_covered_signal(noise: Float64Array) -> Non
         400,
         100,
         512,
-        TukeyWindow(0.0),
+        WindowConfig.from_window(TukeyWindow(0.0)),
         padding=SignalPadding.NONE,
         uncovered_sample_policy=UncoveredSamplePolicy.RAISE,
     )

@@ -13,4 +13,4 @@ symmetric form.
 | [kaiser.py](kaiser.py) | `KaiserWindow`: Kaiser window with shape parameter `beta` |
 | [gaussian.py](gaussian.py) | `GaussianWindow`: Gaussian window with a standard deviation in samples |
 | [tukey.py](tukey.py) | `TukeyWindow`: tapered cosine window with a taper fraction |
-| [custom.py](custom.py) | `CustomWindow`: caller-supplied window values |
+| [custom.py](custom.py) | `CustomWindow`: window values given as a tuple of floats |

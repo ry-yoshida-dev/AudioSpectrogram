@@ -6,11 +6,12 @@ from parameter_validator import ParameterValidator
 from scipy.signal.windows import tukey
 
 from .....errors import InvalidParameterError
+from ..method import WindowMethod
 from ..window import Window
 
 
 @dataclass(frozen=True)
-class TukeyWindow(Window):
+class TukeyWindow(Window, method=WindowMethod.TUKEY):
     """
     Tukey (tapered cosine) window: flat in the middle with cosine tapers.
 

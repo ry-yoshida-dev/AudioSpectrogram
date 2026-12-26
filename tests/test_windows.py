@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from dataclasses import replace
+from typing import cast
 
 import numpy as np
 import pytest
@@ -17,7 +18,9 @@ from audio_spectrogram import (
     STFTParameters,
     TukeyWindow,
     Window,
+    WindowConfig,
     WindowFunction,
+    WindowMethod,
 )
 
 from .conftest import SAMPLE_RATE
@@ -79,12 +82,12 @@ def test_tukey_extremes_are_rectangular_and_hann() -> None:
         GaussianWindow(80.0),
         TukeyWindow(0.5),
         StandardWindow(WindowFunction.BLACKMAN_HARRIS, is_periodic=False),
-        CustomWindow(np.sqrt(StandardWindow().samples(512))),
+        CustomWindow(tuple(np.sqrt(StandardWindow().samples(512)).tolist())),
     ],
 )
 def test_round_trip_with_any_window(window: Window, noise: Float64Array) -> None:
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
-        STFTParameters(512, 128, 512, window), SAMPLE_RATE
+        STFTParameters(512, 128, 512, WindowConfig.from_window(window)), SAMPLE_RATE
     )
 
     reconstructed: Float64Array = stft.inverse(stft.forward(noise), 4000)
@@ -95,7 +98,8 @@ def test_round_trip_with_any_window(window: Window, noise: Float64Array) -> None
 def test_custom_window_is_used_as_given(noise: Float64Array) -> None:
     values: Float64Array = np.random.default_rng(3).uniform(0.5, 1.0, 64)
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
-        STFTParameters(64, 16, 64, CustomWindow(values)), SAMPLE_RATE
+        STFTParameters(64, 16, 64, WindowConfig.from_window(CustomWindow(tuple(values.tolist())))),
+        SAMPLE_RATE,
     )
 
     np.testing.assert_array_equal(stft.window, values)
@@ -106,26 +110,35 @@ def test_custom_window_is_used_as_given(noise: Float64Array) -> None:
 
 def test_custom_window_length_must_match_the_frame_length() -> None:
     with pytest.raises(InvalidParameterError, match="64 samples, but 128"):
-        STFTParameters(128, 32, 128, CustomWindow(np.ones(64)))
+        STFTParameters(128, 32, 128, WindowConfig.from_window(CustomWindow((1.0,) * 64)))
 
 
 @pytest.mark.parametrize(
-    "values",
+    ("values", "error"),
     [
-        pytest.param(np.ones((2, 8)), id="two dimensions"),
-        pytest.param(np.ones(8, dtype=np.float32), id="float32"),
-        pytest.param(np.full(8, np.nan), id="nan"),
-        pytest.param(np.zeros(8), id="all zero"),
+        pytest.param((), InvalidParameterError, id="empty"),
+        pytest.param((0.0,) * 8, InvalidParameterError, id="all zero"),
+        pytest.param((1.0, float("nan")), ValueError, id="nan"),
+        pytest.param((1.0, float("inf")), ValueError, id="infinite"),
+        pytest.param((1.0, cast(float, "1")), TypeError, id="string"),
+        pytest.param(cast(tuple[float, ...], [1.0, 1.0]), TypeError, id="list"),
     ],
 )
-def test_custom_window_rejects_invalid_values(values: Float64Array) -> None:
-    with pytest.raises(InvalidParameterError):
+def test_custom_window_rejects_invalid_values(
+    values: tuple[float, ...], error: type[Exception]
+) -> None:
+    with pytest.raises(error):
         CustomWindow(values)
 
 
 def test_window_all_zero_at_the_frame_length_is_rejected() -> None:
     with pytest.raises(InvalidParameterError, match="all zero"):
-        STFTParameters(2, 1, 2, StandardWindow(WindowFunction.HANN, is_periodic=False))
+        STFTParameters(
+            2,
+            1,
+            2,
+            WindowConfig.from_window(StandardWindow(WindowFunction.HANN, is_periodic=False)),
+        )
 
 
 @pytest.mark.parametrize(
@@ -141,3 +154,58 @@ def test_window_all_zero_at_the_frame_length_is_rejected() -> None:
 def test_parametrized_windows_reject_invalid_parameters(build: Callable[[], Window]) -> None:
     with pytest.raises(ValueError):
         build()
+
+
+@pytest.mark.parametrize(
+    ("method", "parameters", "window"),
+    [
+        (WindowMethod.STANDARD, {}, StandardWindow()),
+        (
+            WindowMethod.STANDARD,
+            {"function": "blackman", "is_periodic": False},
+            StandardWindow(WindowFunction.BLACKMAN, is_periodic=False),
+        ),
+        (WindowMethod.KAISER, {"beta": 8.6}, KaiserWindow(8.6)),
+        (WindowMethod.GAUSSIAN, {"standard_deviation": 7.5}, GaussianWindow(7.5)),
+        (WindowMethod.TUKEY, {"taper_fraction": 0.25}, TukeyWindow(0.25)),
+        (WindowMethod.CUSTOM, {"values": [0.5, 1.0, 0.5]}, CustomWindow((0.5, 1.0, 0.5))),
+    ],
+)
+def test_config_builds_the_window_of_its_method(
+    method: WindowMethod, parameters: dict[str, object | None], window: Window
+) -> None:
+    config: WindowConfig = WindowConfig(method, parameters)
+
+    assert config.build_window() == window
+    assert config == WindowConfig.from_window(window)
+    assert hash(config) == hash(WindowConfig.from_window(window))
+
+
+def test_default_config_is_a_periodic_hann_window() -> None:
+    assert WindowConfig().build_window() == StandardWindow(WindowFunction.HANN, is_periodic=True)
+
+
+@pytest.mark.parametrize(
+    ("method", "parameters"),
+    [
+        pytest.param(WindowMethod.KAISER, {}, id="missing beta"),
+        pytest.param(WindowMethod.STANDARD, {"beta": 8.6}, id="unknown parameter"),
+        pytest.param(WindowMethod.TUKEY, {"taper_fraction": 2.0}, id="out of range"),
+        pytest.param(WindowMethod.STANDARD, {"function": "triangle"}, id="unknown function"),
+    ],
+)
+def test_config_rejects_invalid_parameters(
+    method: WindowMethod, parameters: dict[str, object | None]
+) -> None:
+    with pytest.raises(ValueError):
+        WindowConfig(method, parameters)
+
+
+def test_config_rejects_a_method_given_by_value() -> None:
+    with pytest.raises(TypeError):
+        WindowConfig(cast(WindowMethod, "Kaiser"), {"beta": 8.6})
+
+
+def test_every_method_has_a_registered_window() -> None:
+    for method in WindowMethod:
+        assert Window.type_of(method).method is method

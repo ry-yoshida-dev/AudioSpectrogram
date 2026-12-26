@@ -15,7 +15,7 @@ class MelFilterbankParameters:
     Attributes
     ----------
     band_count : int
-        Number of mel bands.
+        Number of mel bands; 128 by default, as in librosa.
     minimum_frequency : float
         Lower edge of the lowest filter in Hz.
     maximum_frequency : float | None
@@ -31,7 +31,7 @@ class MelFilterbankParameters:
         all-zero filter instead of being rejected.
     """
 
-    band_count: int
+    band_count: int = 128
     minimum_frequency: float = 0.0
     maximum_frequency: float | None = None
     scale: MelScale = MelScale.SLANEY

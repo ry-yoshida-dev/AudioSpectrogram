@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 from parameter_validator import ParameterValidator
@@ -8,13 +8,16 @@ from .phase_reference import PhaseReference
 from .signal_padding import SignalPadding
 from .spectrum_scaling import SpectrumScaling
 from .uncovered_sample_policy import UncoveredSamplePolicy
-from .windowing import StandardWindow, Window
+from .windowing import Window, WindowConfig
 
 
 @dataclass(frozen=True)
 class STFTParameters:
     """
     Framing and transform settings of a short-time Fourier transform.
+
+    The defaults frame 2048 samples every 512 samples with a periodic Hann window, as
+    librosa does.
 
     Attributes
     ----------
@@ -25,8 +28,9 @@ class STFTParameters:
     fft_size : int
         FFT length; frames are zero-padded at the end up to this length. Must
         be at least `frame_length`. The spectrum has ``fft_size // 2 + 1`` bins.
-    window : Window
-        Analysis window; a periodic Hann window by default.
+    window : WindowConfig
+        Analysis window as a method and its parameters; a periodic Hann window by
+        default. Build one from a window object with `WindowConfig.from_window`.
     padding : SignalPadding
         Frame placement and the values assumed outside the signal.
     scaling : SpectrumScaling
@@ -37,10 +41,10 @@ class STFTParameters:
         What the inverse does with samples no frame covers.
     """
 
-    frame_length: int
-    hop_length: int
-    fft_size: int
-    window: Window = StandardWindow()
+    frame_length: int = 2048
+    hop_length: int = 512
+    fft_size: int = 2048
+    window: WindowConfig = field(default_factory=WindowConfig)
     padding: SignalPadding = SignalPadding.ZEROS
     scaling: SpectrumScaling = SpectrumScaling.NONE
     phase_reference: PhaseReference = PhaseReference.FRAME_START
@@ -62,7 +66,7 @@ class STFTParameters:
         ParameterValidator.require_integers(
             frame_length=self.frame_length, hop_length=self.hop_length, fft_size=self.fft_size
         )
-        ParameterValidator.require_instances(Window, window=self.window)
+        ParameterValidator.require_instances(WindowConfig, window=self.window)
         ParameterValidator.require_instances(SignalPadding, padding=self.padding)
         ParameterValidator.require_instances(SpectrumScaling, scaling=self.scaling)
         ParameterValidator.require_instances(PhaseReference, phase_reference=self.phase_reference)
@@ -77,10 +81,21 @@ class STFTParameters:
             raise InvalidParameterError(
                 f"fft_size ({self.fft_size}) must be at least frame_length ({self.frame_length})"
             )
-        if not np.any(self.window.samples(self.frame_length) != 0):
+        if not np.any(self.build_window().samples(self.frame_length) != 0):
             raise InvalidParameterError(
                 f"the window is all zero at frame_length {self.frame_length}"
             )
+
+    def build_window(self) -> Window:
+        """
+        Build the analysis window.
+
+        Returns
+        -------
+        Window
+            The window `window` names.
+        """
+        return self.window.build_window()
 
     @property
     def frequency_bin_count(self) -> int:

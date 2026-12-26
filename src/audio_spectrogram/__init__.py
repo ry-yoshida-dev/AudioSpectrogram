@@ -26,6 +26,7 @@ from .transforms import (
     MelFilterbankParameters,
     MelNormalization,
     MelScale,
+    MelSpectrogramParameters,
     MelSpectrogramTransform,
     MFCCParameters,
     MFCCTransform,
@@ -38,7 +39,9 @@ from .transforms import (
     TukeyWindow,
     UncoveredSamplePolicy,
     Window,
+    WindowConfig,
     WindowFunction,
+    WindowMethod,
 )
 
 __all__ = [
@@ -67,6 +70,7 @@ __all__ = [
     "MelFilterbankParameters",
     "MelNormalization",
     "MelScale",
+    "MelSpectrogramParameters",
     "MelSpectrogramTransform",
     "NonInvertibleSTFTError",
     "PhaseReference",
@@ -81,5 +85,7 @@ __all__ = [
     "UncoveredSamplePolicy",
     "UncoveredSamplesError",
     "Window",
+    "WindowConfig",
     "WindowFunction",
+    "WindowMethod",
 ]

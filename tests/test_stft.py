@@ -17,6 +17,7 @@ from audio_spectrogram import (
     Spectrogram,
     StandardWindow,
     STFTParameters,
+    WindowConfig,
     WindowFunction,
 )
 
@@ -123,7 +124,7 @@ def test_round_trip_reconstructs_the_whole_signal(
     padding: SignalPadding,
     framing: tuple[int, int, int],
 ) -> None:
-    window: StandardWindow = StandardWindow(function)
+    window: WindowConfig = WindowConfig.from_window(StandardWindow(function))
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
         STFTParameters(*framing, window, padding), SAMPLE_RATE
     )

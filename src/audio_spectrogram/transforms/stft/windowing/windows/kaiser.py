@@ -6,11 +6,12 @@ from parameter_validator import ParameterValidator
 from scipy.signal.windows import kaiser
 
 from .....errors import InvalidParameterError
+from ..method import WindowMethod
 from ..window import Window
 
 
 @dataclass(frozen=True)
-class KaiserWindow(Window):
+class KaiserWindow(Window, method=WindowMethod.KAISER):
     """
     Kaiser window, trading main-lobe width against side-lobe level with `beta`.
 

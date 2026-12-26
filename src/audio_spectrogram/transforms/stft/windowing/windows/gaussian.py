@@ -6,11 +6,12 @@ from parameter_validator import ParameterValidator
 from scipy.signal.windows import gaussian
 
 from .....errors import InvalidParameterError
+from ..method import WindowMethod
 from ..window import Window
 
 
 @dataclass(frozen=True)
-class GaussianWindow(Window):
+class GaussianWindow(Window, method=WindowMethod.GAUSSIAN):
     """
     Gaussian window.
 

@@ -3,8 +3,9 @@
 ## Overview
 
 The processing classes of the package, one folder per transform. Each transform is driven by
-a frozen settings dataclass and returns a result type from
-[representations/](../representations/README.md).
+a frozen settings dataclass that builds from a Hydra YAML section through DictConfigHandler
+or DataclassInitializer, with a preset of its defaults in [config/](../config/README.md), and
+returns a result type from [representations/](../representations/README.md).
 
 ## Components
 
