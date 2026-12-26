@@ -2,7 +2,6 @@
 
 from array_type import Complex128Array, Float64Array, FloatArray
 
-from .decibel import DecibelReference, DecibelScale, MaximumScope
 from .errors import (
     InvalidAudioError,
     InvalidParameterError,
@@ -11,20 +10,25 @@ from .errors import (
     NonInvertibleSTFTError,
     UncoveredSamplesError,
 )
-from .griffin_lim import GriffinLim, GriffinLimParameters, GriffinLimResult, InitialPhase
-from .mel import (
+from .representations import Cepstrogram, ComplexSpectrogram, SpectralQuantity, Spectrogram
+from .transforms import (
+    CustomWindow,
+    DecibelReference,
+    DecibelScale,
+    GaussianWindow,
+    GriffinLim,
+    GriffinLimParameters,
+    GriffinLimResult,
+    InitialPhase,
+    KaiserWindow,
+    MaximumScope,
     MelFilterbank,
     MelFilterbankParameters,
     MelNormalization,
     MelScale,
     MelSpectrogramTransform,
-)
-from .mfcc import MFCCParameters, MFCCTransform
-from .representations import Cepstrogram, ComplexSpectrogram, SpectralQuantity, Spectrogram
-from .stft import (
-    CustomWindow,
-    GaussianWindow,
-    KaiserWindow,
+    MFCCParameters,
+    MFCCTransform,
     PhaseReference,
     ShortTimeFourierTransform,
     SignalPadding,

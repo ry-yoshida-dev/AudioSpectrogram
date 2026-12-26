@@ -14,4 +14,4 @@ recomputes them. A leading channel axis is kept when the input audio had one.
 | [spectrogram.py](spectrogram.py) | `Spectrogram`: real values of one `SpectralQuantity`, with conversion to dB |
 | [spectral_quantity.py](spectral_quantity.py) | `SpectralQuantity`: magnitude, power, decibel or phase |
 | [cepstrogram.py](cepstrogram.py) | `Cepstrogram`: cepstral coefficients per frame, such as MFCCs |
-| [axes.py](axes.py) | Validation of the axes against the values, and comparison of two axes |
+| [axis.py](axis.py) | `Axis`: validation of the axes against the values, and comparison of two axes |

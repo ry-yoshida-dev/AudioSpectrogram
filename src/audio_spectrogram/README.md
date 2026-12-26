@@ -9,11 +9,6 @@ Time-frequency representations of audio arrays. Every public symbol is re-export
 
 | Component | Description |
 |-----------|-------------|
-| [audio_samples.py](audio_samples.py) | Validation of the audio arrays the transforms accept |
+| [transforms/](transforms/README.md) | STFT, decibel conversion, mel spectrograms, MFCCs and Griffin-Lim |
 | [representations/](representations/README.md) | Result types carrying values with their frequency and time axes |
-| [stft/](stft/README.md) | `ShortTimeFourierTransform`, its parameters and analysis windows |
-| [decibel/](decibel/README.md) | `DecibelScale`: magnitude and power to dB |
-| [mel/](mel/README.md) | Mel filterbanks and mel spectrograms |
-| [mfcc/](mfcc/README.md) | `MFCCTransform`: mel-frequency cepstral coefficients |
-| [griffin_lim/](griffin_lim/README.md) | `GriffinLim`: phase reconstruction from a magnitude |
 | [errors/](errors/README.md) | Exceptions raised by the package |

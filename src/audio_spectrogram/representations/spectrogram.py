@@ -1,12 +1,17 @@
+from __future__ import annotations
+
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 from array_type import Float64Array
 
-from ..decibel import DecibelScale
 from ..errors import InvalidSpectrogramError
-from .axes import validate_axis, validate_values_shape
+from .axis import Axis
 from .spectral_quantity import SpectralQuantity
+
+if TYPE_CHECKING:
+    from ..transforms.decibel import DecibelScale
 
 
 @dataclass(frozen=True, eq=False)
@@ -45,11 +50,11 @@ class Spectrogram:
         """
         if self.values.dtype != np.float64:
             raise InvalidSpectrogramError("values must have dtype float64")
-        validate_values_shape(self.values.shape, "frequencies")
-        validate_axis(self.frequencies, self.values.shape[-2], "frequencies")
-        validate_axis(self.times, self.values.shape[-1], "times")
+        Axis.validate_values_shape(self.values.shape, "frequencies")
+        Axis.validate(self.frequencies, self.values.shape[-2], "frequencies")
+        Axis.validate(self.times, self.values.shape[-1], "times")
 
-    def to_decibels(self, scale: DecibelScale) -> "Spectrogram":
+    def to_decibels(self, scale: DecibelScale) -> Spectrogram:
         """
         Convert a magnitude or power spectrogram to decibels.
 
