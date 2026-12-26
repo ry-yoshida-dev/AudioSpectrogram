@@ -1,8 +1,8 @@
-import math
 from dataclasses import dataclass
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 from scipy.signal.windows import kaiser
 
 from .....errors import InvalidParameterError
@@ -34,10 +34,16 @@ class KaiserWindow(Window):
         Raises
         ------
         InvalidParameterError
-            If `beta` is negative or not finite.
+            If `beta` is negative.
+        TypeError
+            If `beta` is not a real number or `is_periodic` is not a boolean.
+        ValueError
+            If `beta` is not finite.
         """
-        if not (math.isfinite(self.beta) and self.beta >= 0):
-            raise InvalidParameterError(f"beta must be non-negative and finite, got {self.beta}")
+        ParameterValidator.require_finite_numbers(beta=self.beta)
+        ParameterValidator.require_booleans(is_periodic=self.is_periodic)
+        if self.beta < 0:
+            raise InvalidParameterError(f"beta must be non-negative, got {self.beta}")
 
     def samples(self, length: int) -> Float64Array:
         """

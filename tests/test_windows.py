@@ -139,5 +139,5 @@ def test_window_all_zero_at_the_frame_length_is_rejected() -> None:
     ],
 )
 def test_parametrized_windows_reject_invalid_parameters(build: Callable[[], Window]) -> None:
-    with pytest.raises(InvalidParameterError):
+    with pytest.raises(ValueError):
         build()

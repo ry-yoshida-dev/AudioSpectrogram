@@ -1,8 +1,8 @@
-import math
 from dataclasses import dataclass
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 from scipy.signal.windows import gaussian
 
 from .....errors import InvalidParameterError
@@ -33,11 +33,18 @@ class GaussianWindow(Window):
         Raises
         ------
         InvalidParameterError
-            If `standard_deviation` is not positive and finite.
+            If `standard_deviation` is not positive.
+        TypeError
+            If `standard_deviation` is not a real number or `is_periodic` is not a
+            boolean.
+        ValueError
+            If `standard_deviation` is not finite.
         """
-        if not (math.isfinite(self.standard_deviation) and self.standard_deviation > 0):
+        ParameterValidator.require_finite_numbers(standard_deviation=self.standard_deviation)
+        ParameterValidator.require_booleans(is_periodic=self.is_periodic)
+        if self.standard_deviation <= 0:
             raise InvalidParameterError(
-                f"standard_deviation must be positive and finite, got {self.standard_deviation}"
+                f"standard_deviation must be positive, got {self.standard_deviation}"
             )
 
     def samples(self, length: int) -> Float64Array:

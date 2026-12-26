@@ -1,5 +1,6 @@
 import numpy as np
 from array_type import Float64Array, FloatArray
+from parameter_validator import ParameterValidator
 from scipy.fft import dct
 
 from ...errors import InvalidParameterError, InvalidSpectrogramError
@@ -29,9 +30,13 @@ class MFCCTransform:
     InvalidParameterError
         If the mel transform's quantity is not power, or `coefficient_count`
         exceeds the mel band count.
+    TypeError
+        If an argument has the wrong type.
     """
 
     def __init__(self, mel_transform: MelSpectrogramTransform, parameters: MFCCParameters) -> None:
+        ParameterValidator.require_instances(MelSpectrogramTransform, mel_transform=mel_transform)
+        ParameterValidator.require_instances(MFCCParameters, parameters=parameters)
         if mel_transform.quantity is not SpectralQuantity.POWER:
             raise InvalidParameterError(
                 "MFCCs need a mel transform of POWER, " + f"got {mel_transform.quantity.name}"

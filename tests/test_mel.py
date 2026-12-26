@@ -203,7 +203,7 @@ def test_build_rejects_invalid_arguments(
 def test_parameters_reject_invalid_values(
     band_count: int, minimum_frequency: float, maximum_frequency: float | None
 ) -> None:
-    with pytest.raises(InvalidParameterError):
+    with pytest.raises(ValueError):
         MelFilterbankParameters(band_count, minimum_frequency, maximum_frequency)
 
 

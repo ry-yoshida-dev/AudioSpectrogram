@@ -231,7 +231,7 @@ def test_parameters_reject_invalid_values(
 
 @pytest.mark.parametrize("sample_rate", [0.0, -16000.0, float("nan"), float("inf")])
 def test_transform_rejects_an_invalid_sample_rate(sample_rate: float) -> None:
-    with pytest.raises(InvalidParameterError, match="sample_rate"):
+    with pytest.raises(ValueError, match="sample_rate"):
         ShortTimeFourierTransform(STFTParameters(512, 128, 512), sample_rate)
 
 

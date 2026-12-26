@@ -1,6 +1,7 @@
 from typing import Self
 
 from array_type import Float64Array, FloatArray
+from parameter_validator import ParameterValidator
 
 from ...errors import InvalidParameterError
 from ...representations import ComplexSpectrogram, SpectralQuantity, Spectrogram
@@ -32,6 +33,8 @@ class MelSpectrogramTransform:
     InvalidParameterError
         If `quantity` is neither magnitude nor power, or the filterbank's
         input frequencies differ from the STFT's.
+    TypeError
+        If an argument has the wrong type.
     """
 
     def __init__(
@@ -40,6 +43,9 @@ class MelSpectrogramTransform:
         filterbank: MelFilterbank,
         quantity: SpectralQuantity = SpectralQuantity.POWER,
     ) -> None:
+        ParameterValidator.require_instances(ShortTimeFourierTransform, stft=stft)
+        ParameterValidator.require_instances(MelFilterbank, filterbank=filterbank)
+        ParameterValidator.require_instances(SpectralQuantity, quantity=quantity)
         match quantity:
             case SpectralQuantity.MAGNITUDE | SpectralQuantity.POWER:
                 pass

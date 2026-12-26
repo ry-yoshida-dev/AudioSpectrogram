@@ -1,5 +1,6 @@
 import numpy as np
 from array_type import Complex128Array, Float64Array
+from parameter_validator import ParameterValidator
 
 from ...errors import InvalidSpectrogramError, NonInvertibleSTFTError
 from ...representations import ComplexSpectrogram, SpectralQuantity, Spectrogram
@@ -25,9 +26,16 @@ class GriffinLim:
         Transform the magnitude spectrogram was computed with.
     parameters : GriffinLimParameters
         Iteration count, momentum and initial phase.
+
+    Raises
+    ------
+    TypeError
+        If an argument has the wrong type.
     """
 
     def __init__(self, stft: ShortTimeFourierTransform, parameters: GriffinLimParameters) -> None:
+        ParameterValidator.require_instances(ShortTimeFourierTransform, stft=stft)
+        ParameterValidator.require_instances(GriffinLimParameters, parameters=parameters)
         self._stft: ShortTimeFourierTransform = stft
         self._parameters: GriffinLimParameters = parameters
 

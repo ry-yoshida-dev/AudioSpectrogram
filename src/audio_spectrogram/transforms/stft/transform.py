@@ -4,6 +4,7 @@ import numpy as np
 from array_type import Complex128Array, Float64Array, FloatArray
 from numpy.lib.stride_tricks import sliding_window_view
 from numpy.typing import NDArray
+from parameter_validator import ParameterValidator
 from scipy.fft import irfft, rfft
 from scipy.signal import ShortTimeFFT
 
@@ -46,15 +47,19 @@ class ShortTimeFourierTransform:
     Raises
     ------
     InvalidParameterError
-        If `sample_rate` is not positive and finite, or the scaling is
-        ``MAGNITUDE`` and the window sums to zero.
+        If `sample_rate` is not positive, or the scaling is ``MAGNITUDE`` and the
+        window sums to zero.
+    TypeError
+        If `parameters` is not `STFTParameters` or `sample_rate` is not a real number.
+    ValueError
+        If `sample_rate` is not finite.
     """
 
     def __init__(self, parameters: STFTParameters, sample_rate: float) -> None:
-        if not (math.isfinite(sample_rate) and sample_rate > 0):
-            raise InvalidParameterError(
-                f"sample_rate must be positive and finite, got {sample_rate}"
-            )
+        ParameterValidator.require_instances(STFTParameters, parameters=parameters)
+        ParameterValidator.require_finite_numbers(sample_rate=sample_rate)
+        if sample_rate <= 0:
+            raise InvalidParameterError(f"sample_rate must be positive, got {sample_rate}")
         self._parameters: STFTParameters = parameters
         self._sample_rate: float = float(sample_rate)
         self._window: Float64Array = parameters.window.samples(parameters.frame_length)
@@ -172,9 +177,12 @@ class ShortTimeFourierTransform:
 
         Raises
         ------
+        TypeError
+            If `sample_count` is not an integer.
         InvalidParameterError
             If `sample_count` is less than `minimum_sample_count`.
         """
+        ParameterValidator.require_integers(sample_count=sample_count)
         minimum_sample_count: int = self.minimum_sample_count
         if sample_count < minimum_sample_count:
             raise InvalidParameterError(

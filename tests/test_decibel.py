@@ -6,7 +6,6 @@ from audio_spectrogram import (
     DecibelReference,
     DecibelScale,
     Float64Array,
-    InvalidParameterError,
     InvalidSpectrogramError,
     MaximumScope,
     ShortTimeFourierTransform,
@@ -96,7 +95,7 @@ def test_empty_values_are_rejected() -> None:
 def test_scale_rejects_invalid_parameters(
     reference_value: float, minimum_value: float, top_db: float | None
 ) -> None:
-    with pytest.raises(InvalidParameterError):
+    with pytest.raises(ValueError):
         DecibelScale(reference_value=reference_value, minimum_value=minimum_value, top_db=top_db)
 
 

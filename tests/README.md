@@ -20,3 +20,4 @@ dependency.
 | [test_mel.py](test_mel.py) | Mel scales, filterbank properties and validation, arbitrary frequency axes, mel spectrograms and agreement with librosa |
 | [test_mfcc.py](test_mfcc.py) | MFCC shape, hand-computed orthonormal and unnormalized DCTs, liftering and agreement with librosa |
 | [test_griffin_lim.py](test_griffin_lim.py) | Decreasing spectral convergence, stopping criteria, patience, phase estimates, and input and result validation |
+| [test_parameter_types.py](test_parameter_types.py) | Rejection of settings and arguments of the wrong type, and the seed range |

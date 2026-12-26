@@ -1,10 +1,10 @@
-import math
 from dataclasses import dataclass
 from typing import Self
 
 import numpy as np
 from array_type import Float64Array
 from numpy.typing import NDArray
+from parameter_validator import ParameterValidator
 
 from ....errors import InvalidParameterError, InvalidSpectrogramError
 from ....representations import SpectralQuantity, Spectrogram
@@ -95,14 +95,19 @@ class MelFilterbank:
         Raises
         ------
         InvalidParameterError
-            If `sample_rate` is not positive and finite, `fft_size` is less than
-            2, the frequency range exceeds the Nyquist frequency, or a band
-            contains no FFT bin while empty bands are not allowed.
+            If `sample_rate` is not positive, `fft_size` is less than 2, the
+            frequency range exceeds the Nyquist frequency, or a band contains no
+            FFT bin while empty bands are not allowed.
+        TypeError
+            If an argument has the wrong type.
+        ValueError
+            If `sample_rate` is not finite.
         """
-        if not (math.isfinite(sample_rate) and sample_rate > 0):
-            raise InvalidParameterError(
-                f"sample_rate must be positive and finite, got {sample_rate}"
-            )
+        ParameterValidator.require_instances(MelFilterbankParameters, parameters=parameters)
+        ParameterValidator.require_finite_numbers(sample_rate=sample_rate)
+        ParameterValidator.require_integers(fft_size=fft_size)
+        if sample_rate <= 0:
+            raise InvalidParameterError(f"sample_rate must be positive, got {sample_rate}")
         if fft_size < 2:
             raise InvalidParameterError(f"fft_size must be at least 2, got {fft_size}")
         nyquist: float = sample_rate / 2
@@ -147,7 +152,10 @@ class MelFilterbank:
             If the frequencies are invalid, the minimum frequency is not below
             the maximum, or a band contains no input frequency while empty
             bands are not allowed.
+        TypeError
+            If `parameters` is not `MelFilterbankParameters`.
         """
+        ParameterValidator.require_instances(MelFilterbankParameters, parameters=parameters)
         cls._validate_input_frequencies(input_frequencies)
         maximum_frequency: float = (
             float(input_frequencies[-1])

@@ -1,8 +1,8 @@
-import math
 from dataclasses import dataclass
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 from scipy.signal.windows import tukey
 
 from .....errors import InvalidParameterError
@@ -35,8 +35,15 @@ class TukeyWindow(Window):
         ------
         InvalidParameterError
             If `taper_fraction` is outside ``[0, 1]``.
+        TypeError
+            If `taper_fraction` is not a real number or `is_periodic` is not a
+            boolean.
+        ValueError
+            If `taper_fraction` is NaN.
         """
-        if not (math.isfinite(self.taper_fraction) and 0.0 <= self.taper_fraction <= 1.0):
+        ParameterValidator.require_real_numbers(taper_fraction=self.taper_fraction)
+        ParameterValidator.require_booleans(is_periodic=self.is_periodic)
+        if not 0.0 <= self.taper_fraction <= 1.0:
             raise InvalidParameterError(
                 f"taper_fraction must be in [0, 1], got {self.taper_fraction}"
             )

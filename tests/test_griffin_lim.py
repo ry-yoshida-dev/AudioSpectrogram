@@ -342,7 +342,7 @@ def test_parameters_reject_a_patience_below_one() -> None:
 def test_parameters_reject_invalid_stopping_thresholds(
     target: float | None, improvement: float | None
 ) -> None:
-    with pytest.raises(InvalidParameterError):
+    with pytest.raises(ValueError):
         GriffinLimParameters(target_spectral_convergence=target, minimum_improvement=improvement)
 
 

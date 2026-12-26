@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 import numpy as np
+from parameter_validator import ParameterValidator
 
 from ...errors import InvalidParameterError
 from .phase_reference import PhaseReference
@@ -55,7 +56,19 @@ class STFTParameters:
             If `frame_length` is less than 2, `hop_length` is less than 1,
             `fft_size` is less than `frame_length`, or the window cannot be
             sampled at `frame_length` points or is all zero there.
+        TypeError
+            If a field has the wrong type.
         """
+        ParameterValidator.require_integers(
+            frame_length=self.frame_length, hop_length=self.hop_length, fft_size=self.fft_size
+        )
+        ParameterValidator.require_instances(Window, window=self.window)
+        ParameterValidator.require_instances(SignalPadding, padding=self.padding)
+        ParameterValidator.require_instances(SpectrumScaling, scaling=self.scaling)
+        ParameterValidator.require_instances(PhaseReference, phase_reference=self.phase_reference)
+        ParameterValidator.require_instances(
+            UncoveredSamplePolicy, uncovered_sample_policy=self.uncovered_sample_policy
+        )
         if self.frame_length < 2:
             raise InvalidParameterError(f"frame_length must be at least 2, got {self.frame_length}")
         if self.hop_length < 1:

@@ -1,5 +1,6 @@
-import math
 from dataclasses import dataclass
+
+from parameter_validator import ParameterValidator
 
 from ....errors import InvalidParameterError
 from .normalization import MelNormalization
@@ -44,21 +45,28 @@ class MelFilterbankParameters:
         Raises
         ------
         InvalidParameterError
-            If `band_count` is less than 1, `minimum_frequency` is negative or
-            not finite, or `maximum_frequency` is not finite or not above
-            `minimum_frequency`.
+            If `band_count` is less than 1, `minimum_frequency` is negative, or
+            `maximum_frequency` is not above `minimum_frequency`.
+        TypeError
+            If a field has the wrong type.
+        ValueError
+            If a frequency is not finite.
         """
+        ParameterValidator.require_integers(band_count=self.band_count)
+        ParameterValidator.require_finite_numbers(minimum_frequency=self.minimum_frequency)
+        if self.maximum_frequency is not None:
+            ParameterValidator.require_finite_numbers(maximum_frequency=self.maximum_frequency)
+        ParameterValidator.require_instances(MelScale, scale=self.scale)
+        ParameterValidator.require_instances(MelNormalization, normalization=self.normalization)
+        ParameterValidator.require_booleans(is_empty_band_allowed=self.is_empty_band_allowed)
         if self.band_count < 1:
             raise InvalidParameterError(f"band_count must be at least 1, got {self.band_count}")
-        if not (math.isfinite(self.minimum_frequency) and self.minimum_frequency >= 0):
+        if self.minimum_frequency < 0:
             raise InvalidParameterError(
-                f"minimum_frequency must be non-negative and finite, got {self.minimum_frequency}"
+                f"minimum_frequency must be non-negative, got {self.minimum_frequency}"
             )
-        if self.maximum_frequency is not None and not (
-            math.isfinite(self.maximum_frequency)
-            and self.maximum_frequency > self.minimum_frequency
-        ):
+        if self.maximum_frequency is not None and self.maximum_frequency <= self.minimum_frequency:
             raise InvalidParameterError(
-                f"maximum_frequency ({self.maximum_frequency}) must be finite and above "
+                f"maximum_frequency ({self.maximum_frequency}) must be above "
                 + f"minimum_frequency ({self.minimum_frequency})"
             )

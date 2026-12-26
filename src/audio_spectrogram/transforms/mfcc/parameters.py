@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ...errors import InvalidParameterError
 from ..decibel import DecibelScale
 
@@ -38,7 +40,14 @@ class MFCCParameters:
         ------
         InvalidParameterError
             If `coefficient_count` or `lifter` is less than 1.
+        TypeError
+            If a field has the wrong type.
         """
+        ParameterValidator.require_integers(
+            coefficient_count=self.coefficient_count, lifter=self.lifter
+        )
+        ParameterValidator.require_instances(DecibelScale, decibel_scale=self.decibel_scale)
+        ParameterValidator.require_booleans(is_orthonormal=self.is_orthonormal)
         if self.coefficient_count < 1:
             raise InvalidParameterError(
                 f"coefficient_count must be at least 1, got {self.coefficient_count}"

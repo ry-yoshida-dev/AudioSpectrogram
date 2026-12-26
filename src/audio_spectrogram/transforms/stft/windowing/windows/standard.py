@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 from scipy.signal import get_window
 
 from ..function import WindowFunction
@@ -25,6 +26,19 @@ class StandardWindow(Window):
 
     function: WindowFunction = WindowFunction.HANN
     is_periodic: bool = True
+
+    def __post_init__(self) -> None:
+        """
+        Validate the parameters.
+
+        Raises
+        ------
+        TypeError
+            If `function` is not a `WindowFunction` or `is_periodic` is not a
+            boolean.
+        """
+        ParameterValidator.require_instances(WindowFunction, function=self.function)
+        ParameterValidator.require_booleans(is_periodic=self.is_periodic)
 
     def samples(self, length: int) -> Float64Array:
         """

@@ -1,8 +1,8 @@
-import math
 from dataclasses import dataclass
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 
 from ...errors import InvalidParameterError, InvalidSpectrogramError
 from .maximum_scope import MaximumScope
@@ -49,21 +49,29 @@ class DecibelScale:
         Raises
         ------
         InvalidParameterError
-            If `reference_value` or `minimum_value` is not positive and finite,
-            or `top_db` is negative or not finite.
+            If `reference_value` or `minimum_value` is not positive, or `top_db`
+            is negative.
+        TypeError
+            If a field has the wrong type.
+        ValueError
+            If a number is not finite.
         """
-        if not (math.isfinite(self.reference_value) and self.reference_value > 0):
+        ParameterValidator.require_instances(DecibelReference, reference=self.reference)
+        ParameterValidator.require_instances(MaximumScope, reference_scope=self.reference_scope)
+        ParameterValidator.require_instances(MaximumScope, top_db_scope=self.top_db_scope)
+        ParameterValidator.require_finite_numbers(
+            reference_value=self.reference_value, minimum_value=self.minimum_value
+        )
+        if self.top_db is not None:
+            ParameterValidator.require_finite_numbers(top_db=self.top_db)
+        if self.reference_value <= 0:
             raise InvalidParameterError(
-                f"reference_value must be positive and finite, got {self.reference_value}"
+                f"reference_value must be positive, got {self.reference_value}"
             )
-        if not (math.isfinite(self.minimum_value) and self.minimum_value > 0):
-            raise InvalidParameterError(
-                f"minimum_value must be positive and finite, got {self.minimum_value}"
-            )
-        if self.top_db is not None and not (math.isfinite(self.top_db) and self.top_db >= 0):
-            raise InvalidParameterError(
-                f"top_db must be non-negative and finite, got {self.top_db}"
-            )
+        if self.minimum_value <= 0:
+            raise InvalidParameterError(f"minimum_value must be positive, got {self.minimum_value}")
+        if self.top_db is not None and self.top_db < 0:
+            raise InvalidParameterError(f"top_db must be non-negative, got {self.top_db}")
 
     def convert(self, values: Float64Array, decibels_per_decade: float) -> Float64Array:
         """
