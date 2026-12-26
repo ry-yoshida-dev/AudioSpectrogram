@@ -4,7 +4,7 @@ import numpy as np
 from array_type import Float64Array
 
 from ..errors import InvalidSpectrogramError
-from .axes import validate_axis, validate_values_shape
+from .axis import Axis
 
 
 @dataclass(frozen=True, eq=False)
@@ -37,8 +37,8 @@ class Cepstrogram:
         """
         if self.values.dtype != np.float64:
             raise InvalidSpectrogramError("values must have dtype float64")
-        validate_values_shape(self.values.shape, "coefficients")
-        validate_axis(self.times, self.values.shape[-1], "times")
+        Axis.validate_values_shape(self.values.shape, "coefficients")
+        Axis.validate(self.times, self.values.shape[-1], "times")
 
     @property
     def coefficient_count(self) -> int:

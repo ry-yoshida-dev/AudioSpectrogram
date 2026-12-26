@@ -10,7 +10,7 @@ from audio_spectrogram import (
     SpectralQuantity,
     Spectrogram,
 )
-from audio_spectrogram.representations.axes import is_same_axis
+from audio_spectrogram.representations.axis import Axis
 
 FREQUENCIES: Float64Array = np.array([0.0, 100.0, 200.0])
 TIMES: Float64Array = np.array([0.0, 0.5])
@@ -82,6 +82,6 @@ def test_cepstrogram_rejects_a_mismatched_time_axis() -> None:
 
 
 def test_is_same_axis_tolerates_rounding_only() -> None:
-    assert is_same_axis(FREQUENCIES, FREQUENCIES * (1.0 + 1e-12))
-    assert not is_same_axis(FREQUENCIES, FREQUENCIES * (1.0 + 1e-6))
-    assert not is_same_axis(FREQUENCIES, FREQUENCIES[:-1])
+    assert Axis.is_same(FREQUENCIES, FREQUENCIES * (1.0 + 1e-12))
+    assert not Axis.is_same(FREQUENCIES, FREQUENCIES * (1.0 + 1e-6))
+    assert not Axis.is_same(FREQUENCIES, FREQUENCIES[:-1])

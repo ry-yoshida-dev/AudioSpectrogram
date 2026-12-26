@@ -1,0 +1,12 @@
+frame_length: 2048
+hop_length: 512
+fft_size: 2048
+window:
+  method: Standard
+  parameters:
+    function: hann
+    is_periodic: true
+padding: zeros
+scaling: none
+phase_reference: frame_start
+uncovered_sample_policy: zero

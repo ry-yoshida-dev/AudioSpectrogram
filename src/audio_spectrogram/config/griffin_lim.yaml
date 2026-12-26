@@ -1,0 +1,7 @@
+iteration_count: 32
+momentum: 0.99
+initial_phase: random
+random_seed: 0
+target_spectral_convergence: null
+minimum_improvement: null
+improvement_patience: 1

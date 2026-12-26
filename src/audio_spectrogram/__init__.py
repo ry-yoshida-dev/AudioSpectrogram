@@ -2,7 +2,6 @@
 
 from array_type import Complex128Array, Float64Array, FloatArray
 
-from .decibel import DecibelReference, DecibelScale, MaximumScope
 from .errors import (
     InvalidAudioError,
     InvalidParameterError,
@@ -11,20 +10,26 @@ from .errors import (
     NonInvertibleSTFTError,
     UncoveredSamplesError,
 )
-from .griffin_lim import GriffinLim, GriffinLimParameters, GriffinLimResult, InitialPhase
-from .mel import (
+from .representations import Cepstrogram, ComplexSpectrogram, SpectralQuantity, Spectrogram
+from .transforms import (
+    CustomWindow,
+    DecibelReference,
+    DecibelScale,
+    GaussianWindow,
+    GriffinLim,
+    GriffinLimParameters,
+    GriffinLimResult,
+    InitialPhase,
+    KaiserWindow,
+    MaximumScope,
     MelFilterbank,
     MelFilterbankParameters,
     MelNormalization,
     MelScale,
+    MelSpectrogramParameters,
     MelSpectrogramTransform,
-)
-from .mfcc import MFCCParameters, MFCCTransform
-from .representations import Cepstrogram, ComplexSpectrogram, SpectralQuantity, Spectrogram
-from .stft import (
-    CustomWindow,
-    GaussianWindow,
-    KaiserWindow,
+    MFCCParameters,
+    MFCCTransform,
     PhaseReference,
     ShortTimeFourierTransform,
     SignalPadding,
@@ -34,7 +39,9 @@ from .stft import (
     TukeyWindow,
     UncoveredSamplePolicy,
     Window,
+    WindowConfig,
     WindowFunction,
+    WindowMethod,
 )
 
 __all__ = [
@@ -63,6 +70,7 @@ __all__ = [
     "MelFilterbankParameters",
     "MelNormalization",
     "MelScale",
+    "MelSpectrogramParameters",
     "MelSpectrogramTransform",
     "NonInvertibleSTFTError",
     "PhaseReference",
@@ -77,5 +85,7 @@ __all__ = [
     "UncoveredSamplePolicy",
     "UncoveredSamplesError",
     "Window",
+    "WindowConfig",
     "WindowFunction",
+    "WindowMethod",
 ]

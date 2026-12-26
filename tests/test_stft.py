@@ -17,6 +17,7 @@ from audio_spectrogram import (
     Spectrogram,
     StandardWindow,
     STFTParameters,
+    WindowConfig,
     WindowFunction,
 )
 
@@ -123,7 +124,7 @@ def test_round_trip_reconstructs_the_whole_signal(
     padding: SignalPadding,
     framing: tuple[int, int, int],
 ) -> None:
-    window: StandardWindow = StandardWindow(function)
+    window: WindowConfig = WindowConfig.from_window(StandardWindow(function))
     stft: ShortTimeFourierTransform = ShortTimeFourierTransform(
         STFTParameters(*framing, window, padding), SAMPLE_RATE
     )
@@ -231,7 +232,7 @@ def test_parameters_reject_invalid_values(
 
 @pytest.mark.parametrize("sample_rate", [0.0, -16000.0, float("nan"), float("inf")])
 def test_transform_rejects_an_invalid_sample_rate(sample_rate: float) -> None:
-    with pytest.raises(InvalidParameterError, match="sample_rate"):
+    with pytest.raises(ValueError, match="sample_rate"):
         ShortTimeFourierTransform(STFTParameters(512, 128, 512), sample_rate)
 
 

@@ -10,6 +10,7 @@ from audio_spectrogram import (
     InvalidParameterError,
     InvalidSpectrogramError,
     MelFilterbankParameters,
+    MelSpectrogramParameters,
     MelSpectrogramTransform,
     MFCCParameters,
     MFCCTransform,
@@ -34,7 +35,9 @@ def _orthonormal_dct_matrix(size: int) -> Float64Array:
 
 @pytest.fixture
 def mel_transform(stft: ShortTimeFourierTransform) -> MelSpectrogramTransform:
-    return MelSpectrogramTransform.from_parameters(stft, MelFilterbankParameters(40))
+    return MelSpectrogramTransform.from_parameters(
+        stft, MelSpectrogramParameters(MelFilterbankParameters(40))
+    )
 
 
 def test_shape_and_time_axis(mel_transform: MelSpectrogramTransform, noise: Float64Array) -> None:
@@ -162,7 +165,7 @@ def test_unnormalized_dct_is_the_plain_cosine_sum(
 
 def test_transform_rejects_a_magnitude_mel_transform(stft: ShortTimeFourierTransform) -> None:
     mel_transform: MelSpectrogramTransform = MelSpectrogramTransform.from_parameters(
-        stft, MelFilterbankParameters(40), SpectralQuantity.MAGNITUDE
+        stft, MelSpectrogramParameters(MelFilterbankParameters(40), SpectralQuantity.MAGNITUDE)
     )
 
     with pytest.raises(InvalidParameterError, match="POWER"):

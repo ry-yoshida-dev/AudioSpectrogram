@@ -14,6 +14,7 @@ from audio_spectrogram import (
     MelFilterbankParameters,
     MelNormalization,
     MelScale,
+    MelSpectrogramParameters,
     MelSpectrogramTransform,
     ShortTimeFourierTransform,
     SpectralQuantity,
@@ -117,7 +118,7 @@ def test_mel_spectrogram_matches_librosa(
     stft: ShortTimeFourierTransform, noise: Float64Array
 ) -> None:
     transform: MelSpectrogramTransform = MelSpectrogramTransform.from_parameters(
-        stft, MelFilterbankParameters(64)
+        stft, MelSpectrogramParameters(MelFilterbankParameters(64))
     )
 
     mel: Spectrogram = transform.compute(noise)
@@ -138,7 +139,7 @@ def test_mel_spectrogram_matches_librosa(
 
 def test_magnitude_mel_spectrogram(stft: ShortTimeFourierTransform, noise: Float64Array) -> None:
     transform: MelSpectrogramTransform = MelSpectrogramTransform.from_parameters(
-        stft, MelFilterbankParameters(32), SpectralQuantity.MAGNITUDE
+        stft, MelSpectrogramParameters(MelFilterbankParameters(32), SpectralQuantity.MAGNITUDE)
     )
 
     mel: Spectrogram = transform.compute(noise)
@@ -152,7 +153,7 @@ def test_log_mel_is_the_decibel_mel_spectrogram(
     stft: ShortTimeFourierTransform, noise: Float64Array
 ) -> None:
     transform: MelSpectrogramTransform = MelSpectrogramTransform.from_parameters(
-        stft, MelFilterbankParameters(32)
+        stft, MelSpectrogramParameters(MelFilterbankParameters(32))
     )
     scale: DecibelScale = DecibelScale(top_db=None)
 
@@ -166,7 +167,7 @@ def test_sine_energy_lands_in_the_band_around_its_frequency(
     stft: ShortTimeFourierTransform,
 ) -> None:
     transform: MelSpectrogramTransform = MelSpectrogramTransform.from_parameters(
-        stft, MelFilterbankParameters(40)
+        stft, MelSpectrogramParameters(MelFilterbankParameters(40))
     )
 
     mel: Spectrogram = transform.compute(sine(2000.0, 8000))
@@ -203,7 +204,7 @@ def test_build_rejects_invalid_arguments(
 def test_parameters_reject_invalid_values(
     band_count: int, minimum_frequency: float, maximum_frequency: float | None
 ) -> None:
-    with pytest.raises(InvalidParameterError):
+    with pytest.raises(ValueError):
         MelFilterbankParameters(band_count, minimum_frequency, maximum_frequency)
 
 
@@ -227,7 +228,7 @@ def test_apply_rejects_a_foreign_frequency_axis(
 def test_transform_rejects_a_phase_quantity(stft: ShortTimeFourierTransform) -> None:
     with pytest.raises(InvalidParameterError, match="quantity"):
         MelSpectrogramTransform.from_parameters(
-            stft, MelFilterbankParameters(40), SpectralQuantity.PHASE
+            stft, MelSpectrogramParameters(MelFilterbankParameters(40), SpectralQuantity.PHASE)
         )
 
 
@@ -325,7 +326,7 @@ def test_filterbank_rejects_invalid_input_frequencies() -> None:
 
 def test_transform_reports_its_quantity(stft: ShortTimeFourierTransform) -> None:
     magnitude: MelSpectrogramTransform = MelSpectrogramTransform.from_parameters(
-        stft, MelFilterbankParameters(32), SpectralQuantity.MAGNITUDE
+        stft, MelSpectrogramParameters(MelFilterbankParameters(32), SpectralQuantity.MAGNITUDE)
     )
 
     assert magnitude.quantity is SpectralQuantity.MAGNITUDE
