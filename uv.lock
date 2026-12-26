@@ -10,10 +10,13 @@ resolution-markers = [
 exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
 exclude-newer-span = "P7D"
 
+[options.exclude-newer-package]
+array-type = false
+
 [[package]]
 name = "array-type"
 version = "0.1.0"
-source = { git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=main#9000dfb88da405c2bff976895afdfff6a76096b4" }
+source = { git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=v0.1.0#619a0297515cc297cee72c45f70ea758f739c52c" }
 dependencies = [
     { name = "numpy" },
 ]
@@ -104,7 +107,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "array-type", git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=main" },
+    { name = "array-type", git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=v0.1.0" },
     { name = "numpy", specifier = ">=2.2" },
     { name = "scipy", specifier = ">=1.15" },
 ]
