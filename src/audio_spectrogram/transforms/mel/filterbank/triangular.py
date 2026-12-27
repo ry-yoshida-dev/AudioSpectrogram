@@ -8,7 +8,7 @@ from parameter_validator import ParameterValidator
 
 from ....errors import InvalidParameterError, InvalidSpectrogramError
 from ....representations import SpectralQuantity, Spectrogram
-from ....representations.axis import Axis
+from ....representations.axis_validator import AxisValidator
 from .normalization import MelNormalization
 from .parameters import MelFilterbankParameters
 
@@ -257,7 +257,7 @@ class MelFilterbank:
                     "mel filterbanks apply to magnitude or power, "
                     + f"got {spectrogram.quantity.name}"
                 )
-        if not Axis.is_same(spectrogram.frequencies, self.input_frequencies):
+        if not AxisValidator.is_same(spectrogram.frequencies, self.input_frequencies):
             raise InvalidSpectrogramError(
                 "the frequency axis does not match the filterbank's "
                 + f"{self.input_frequencies.size} input frequencies"

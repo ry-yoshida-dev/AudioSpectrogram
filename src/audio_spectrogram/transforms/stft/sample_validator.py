@@ -4,7 +4,7 @@ from array_type import Float64Array, FloatArray
 from ...errors import InvalidAudioError
 
 
-class AudioSamples:
+class AudioSampleValidator:
     """
     Validation of the audio arrays the transforms accept.
     """

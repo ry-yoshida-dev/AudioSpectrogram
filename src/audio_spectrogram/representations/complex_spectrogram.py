@@ -4,7 +4,7 @@ import numpy as np
 from array_type import Complex128Array, Float64Array
 
 from ..errors import InvalidSpectrogramError
-from .axis import Axis
+from .axis_validator import AxisValidator
 from .spectral_quantity import SpectralQuantity
 from .spectrogram import Spectrogram
 
@@ -41,9 +41,9 @@ class ComplexSpectrogram:
         """
         if self.values.dtype != np.complex128:
             raise InvalidSpectrogramError("values must have dtype complex128")
-        Axis.validate_values_shape(self.values.shape, "frequencies")
-        Axis.validate(self.frequencies, self.values.shape[-2], "frequencies")
-        Axis.validate(self.times, self.values.shape[-1], "times")
+        AxisValidator.validate_values_shape(self.values.shape, "frequencies")
+        AxisValidator.validate(self.frequencies, self.values.shape[-2], "frequencies")
+        AxisValidator.validate(self.times, self.values.shape[-1], "times")
 
     def magnitude(self) -> Spectrogram:
         """

@@ -4,7 +4,7 @@ from parameter_validator import ParameterValidator
 
 from ...errors import InvalidSpectrogramError, NonInvertibleSTFTError
 from ...representations import ComplexSpectrogram, SpectralQuantity, Spectrogram
-from ...representations.axis import Axis
+from ...representations.axis_validator import AxisValidator
 from ..stft import ShortTimeFourierTransform
 from .initial_phase import InitialPhase
 from .parameters import GriffinLimParameters
@@ -163,8 +163,8 @@ class GriffinLim:
             )
         if (
             phase_estimate.values.shape != magnitude.values.shape
-            or not Axis.is_same(phase_estimate.frequencies, magnitude.frequencies)
-            or not Axis.is_same(phase_estimate.times, magnitude.times)
+            or not AxisValidator.is_same(phase_estimate.frequencies, magnitude.frequencies)
+            or not AxisValidator.is_same(phase_estimate.times, magnitude.times)
         ):
             raise InvalidSpectrogramError(
                 "phase_estimate must have the shape and axes of the magnitude spectrogram"

@@ -15,10 +15,10 @@ from ...errors import (
     UncoveredSamplesError,
 )
 from ...representations import ComplexSpectrogram
-from ...representations.axis import Axis
-from .audio_samples import AudioSamples
+from ...representations.axis_validator import AxisValidator
 from .parameters import STFTParameters
 from .phase_reference import PhaseReference
+from .sample_validator import AudioSampleValidator
 from .signal_padding import SignalPadding
 from .spectrum_scaling import SpectrumScaling
 from .uncovered_sample_policy import UncoveredSamplePolicy
@@ -249,7 +249,7 @@ class ShortTimeFourierTransform:
             If the audio is not a finite floating-point array of a valid shape
             and length.
         """
-        samples: Float64Array = AudioSamples.validate(audio, self.minimum_sample_count)
+        samples: Float64Array = AudioSampleValidator.validate(audio, self.minimum_sample_count)
         sample_count: int = samples.shape[-1]
         indices: range = self.frame_indices(sample_count)
         frame_length: int = self._parameters.frame_length
@@ -373,7 +373,7 @@ class ShortTimeFourierTransform:
         InvalidSpectrogramError
             If the axis differs from `frequencies`.
         """
-        if not Axis.is_same(frequencies, self._frequencies):
+        if not AxisValidator.is_same(frequencies, self._frequencies):
             raise InvalidSpectrogramError(
                 f"the frequency axis does not match this STFT's {self._frequencies.size} bins "
                 + f"for fft_size {self._parameters.fft_size} at {self._sample_rate} Hz"

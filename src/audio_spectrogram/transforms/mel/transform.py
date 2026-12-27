@@ -5,7 +5,7 @@ from parameter_validator import ParameterValidator
 
 from ...errors import InvalidParameterError
 from ...representations import ComplexSpectrogram, SpectralQuantity, Spectrogram
-from ...representations.axis import Axis
+from ...representations.axis_validator import AxisValidator
 from ..decibel import DecibelScale
 from ..stft import ShortTimeFourierTransform
 from .filterbank import MelFilterbank
@@ -57,7 +57,7 @@ class MelSpectrogramTransform:
         self._stft: ShortTimeFourierTransform = stft
         self._quantity: SpectralQuantity = quantity
         frequencies: Float64Array = stft.frequencies
-        if not Axis.is_same(filterbank.input_frequencies, frequencies):
+        if not AxisValidator.is_same(filterbank.input_frequencies, frequencies):
             raise InvalidParameterError(
                 "the filterbank's input frequencies differ from the STFT's "
                 + f"{frequencies.size} frequencies"
