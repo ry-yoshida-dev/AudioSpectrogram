@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-19T22:36:53.936969Z"
+exclude-newer = "2026-12-20T23:44:29.203538Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -94,7 +94,7 @@ wheels = [
 
 [[package]]
 name = "audio-spectrogram"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "array-type" },
