@@ -4,7 +4,7 @@ from array_type import Float64Array
 from ..errors import InvalidSpectrogramError
 
 
-class Axis:
+class AxisValidator:
     """
     Validation and comparison of the frequency and time axes the representations carry.
     """

@@ -18,4 +18,4 @@ and overlap-add run on all frames at once, and under centered padding results eq
 | [spectrum_scaling.py](spectrum_scaling.py) | `SpectrumScaling`: plain FFT, magnitude-calibrated or power spectral density |
 | [phase_reference.py](phase_reference.py) | `PhaseReference`: phase relative to the frame start or the frame center |
 | [uncovered_sample_policy.py](uncovered_sample_policy.py) | `UncoveredSamplePolicy`: zero or raise for samples no frame covers |
-| [audio_samples.py](audio_samples.py) | `AudioSamples`: validation of the audio arrays the transform accepts |
+| [sample_validator.py](sample_validator.py) | `AudioSampleValidator`: validation of the audio arrays the transform accepts |
